@@ -1,0 +1,21 @@
+/* All title strokes come from approved bitmap artwork, not live fonts. */
+.image-title-source{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.bitmap-title{display:block;overflow:hidden;flex-shrink:0;max-width:100%;image-rendering:pixelated}
+.bitmap-title image{image-rendering:pixelated}
+.brand{width:150px;max-width:150px;min-width:120px}.bitmap-brand{width:150px;height:49px}
+.bitmap-hero{width:690px;margin:0 0 12px;max-width:100%;height:auto}
+.workspace-start>div:first-child{min-width:0}.workspace-start{align-items:center}
+.bitmap-manage{width:250px;height:auto;margin:0 0 10px}.bitmap-missions{width:420px;height:auto;margin:0 0 10px}
+.campaign-host-toolbar .bitmap-chart-title{width:240px;height:auto;margin:0}
+.protagonist-choices button>.bitmap-protagonist-label{width:178px;height:auto;max-width:49%;margin:0;pointer-events:none}
+@media(max-width:1100px){.campaign-host-toolbar .bitmap-chart-title{width:220px}}
+.bitmap-scenario{width:155px;height:29px;margin:0 0 15px;border-bottom:1px solid #d7ba6c;padding-bottom:9px;box-sizing:content-box}
+.left-sidebar button .bitmap-part-button{width:174px;height:30px;max-width:100%}.left-sidebar button{display:flex;align-items:center;justify-content:flex-start;padding:12px 5px}
+.left-sidebar button::before{content:none!important}
+.left-sidebar button .bitmap-part-button{filter:none}
+.left-sidebar button.active{background:linear-gradient(90deg,#683065,#291f57);border:3px double #efc87d}
+.left-sidebar button.active .bitmap-part-button{filter:sepia(1) saturate(7) hue-rotate(350deg)}
+.bitmap-edit-group{min-width:0;display:flex;align-items:flex-start;padding:0 2px}
+.bitmap-part-header{display:block;height:80px;width:auto;max-width:100%;object-fit:contain;object-position:left center;image-rendering:pixelated}
+.editor-heading>div:first-child{min-width:0}.editor-heading{min-height:76px}
+@media(max-width:1150px){.brand{width:125px;min-width:105px}.bitmap-brand{width:125px;height:42px}.bitmap-hero{width:100%}.left-sidebar button .bitmap-part-button{width:145px;height:26px}.bitmap-part-header{height:70px}}

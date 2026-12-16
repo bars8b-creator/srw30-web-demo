@@ -1,0 +1,70 @@
+/* Keep the approved image titles and scene composition. Only editor layout/help change. */
+:root{--help-font:'Gulim','Malgun Gothic',sans-serif;--help-size:11px}
+:is(#home,#missions,#editor,dialog,#notice) :is(.hint,.battle-status,.battle-group-caption,.phase-scene-note,.battle-unresolved,.grid-hint,.grid-note,.group-condition-note,.unit-details-hint,.unit-details-message,.sidebar-note,.connection-result,.native-condition-note,[data-pilot-relation-hint]),
+:is(#home,#missions,#editor,dialog,#notice) :is(.hint,.battle-status,.battle-group-caption,.phase-scene-note,.battle-unresolved,.grid-hint,.grid-note,.group-condition-note,.unit-details-hint,.unit-details-message,.sidebar-note,.connection-result,.native-condition-note,[data-pilot-relation-hint]) :is(strong,b,small,span),
+#notice>p,.card-title p,.page-heading>div>p:not(.eyebrow),#demo-scroll>#support,#demo-scroll>#background-evidence{
+  font-family:var(--help-font)!important;font-size:var(--help-size)!important;font-weight:400!important;line-height:1.65;
+}
+#editor.demo-part-active{height:var(--editor-viewport-height,calc(100vh - 138px));min-height:0}
+#properties p,.battle-map-host p,.unit-details-modal p,.initial-sortie-panel p{font-family:var(--help-font)!important;font-size:var(--help-size)!important;font-weight:400!important;line-height:1.65}
+#properties p :is(strong,b),.battle-map-host p :is(strong,b),.unit-details-modal p :is(strong,b){font-weight:400!important}
+#editor.demo-part-active>.editor-center{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#editor.demo-part-active .editor-heading{flex:0 0 auto}
+#editor.demo-part-active #demo-area{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden}
+#editor.demo-part-active #preview{flex:0 0 230px;height:230px;min-height:230px;max-height:230px}
+#editor.demo-part-active #demo-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;overscroll-behavior:contain;margin-top:8px;padding:0 2px 10px}
+#editor.demo-part-active #demo-scroll>.segment-list{max-height:none;overflow:visible}
+.battle-wave-step.phase-opening>button{background:linear-gradient(#d9d4ed,#bcb0d8);color:#302250}
+.battle-wave-step.phase-initial>button{background:linear-gradient(#d1dfed,#a8c3dd);color:#173654}
+.battle-wave-step.phase-enemy_reinforcement>button{background:linear-gradient(#efd6d1,#d6aaa0);color:#592a28}
+.battle-wave-step.phase-ally_join>button{background:linear-gradient(#d4e6d7,#b0d0b5);color:#224b32}
+.battle-wave-step.phase-objective>button,.battle-wave-step.phase-native_condition>button{background:linear-gradient(#eee3bc,#d8c99b);color:#51401e}
+.battle-wave-step.phase-ending>button{background:linear-gradient(#e8d4e4,#d0adc8);color:#4b2948}
+.battle-wave-step.phase-unknown>button{background:linear-gradient(#e0dfdf,#c3c0bd);color:#393939}
+.battle-wave-step>button.selected{outline:2px solid #875b25;outline-offset:1px;box-shadow:inset 0 0 0 2px #fff3c8}
+.battle-unit-editor-below{margin-top:14px;padding:12px;border:3px double #ab9566;background:#f7f1e2}
+.battle-unit-editor-below>h3{margin-top:0}
+#editor.battle-part-active{grid-template-columns:220px minmax(360px,1fr)}
+#editor.battle-part-active>#editor-properties-pane,#editor.battle-part-active>#editor-splitter{display:none}
+#editor.events-part-active{grid-template-columns:minmax(150px,190px) minmax(0,1fr);height:var(--editor-viewport-height,calc(100vh - 138px));min-height:0}
+#editor.events-part-active>#editor-properties-pane,
+#editor.events-part-active>#editor-splitter{display:none}
+#editor.events-part-active>.left-sidebar{min-height:0;overflow:auto}
+#editor.events-part-active>.editor-center{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+#editor.events-part-active .editor-heading{flex:none}
+#editor.events-part-active #future-area:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;padding:0;border:0;background:none;box-shadow:none}
+#editor.events-part-active #battle-event-root{flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:850px){
+  #editor.events-part-active{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #editor.events-part-active>.left-sidebar{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:8px 12px;grid-column:1;grid-row:1;min-height:180px;max-height:28vh}
+  #editor.events-part-active>.left-sidebar>[data-part]{width:auto;margin:0}
+  #editor.events-part-active>.left-sidebar>#mission-label{flex-basis:100%;margin-block:4px}
+  #editor.events-part-active>.left-sidebar>button.sidebar-intermission{flex-basis:100%;width:100%;min-height:44px;margin:0 0 6px}
+}
+.battle-unit-editor-below>label{display:block;margin:10px 0;color:#182757;font-size:13px}
+.battle-unit-editor-below :is(input,select,textarea){display:block;box-sizing:border-box;width:100%;margin-top:5px;border:2px inset #b9a779;border-radius:0;background:#fffef6;color:#182757;font:inherit}
+.battle-unit-editor-below input[type=checkbox]{display:inline-block;width:auto}
+.battle-unit-editor-below textarea{min-height:75px}
+.battle-unit-editor-below section{margin:15px 0;padding-top:10px;border-top:3px double #dabe71}
+.battle-unit-editor-below .robot-choice-card{background:#fffdf5;color:#182757}
+.battle-unit-editor-below .robot-choice-card.selected{border:4px double #efc87d;background:linear-gradient(90deg,#683065,#291f57);color:#ffe78a}
+.battle-unit-editor-below .robot-choice-card.selected :is(.robot-card-name,.robot-card-pilot){color:#ffe78a}
+.native-condition-result{padding:10px;border:1px solid #b3a176;background:#f5f0df;color:#182757}
+.native-rule-list,.native-rule-card,.native-condition-builder{color:#182757;background:#fff9e9}
+.native-rule-card{padding:10px;border:2px groove #c6af72;margin:10px 0}
+.native-rule-card :is(h4,label,summary,.native-transition-target,.native-condition-result,.group-condition-note,[data-message]){color:#182757}
+.native-rule-card :is(input,select,textarea){background:#fffef6;color:#182757}
+.battle-condition-navigation-note{display:block;font:400 var(--help-size)/1.65 var(--help-font);color:#51401e;margin:8px}
+.native-condition-builder{display:grid;gap:8px;margin-block:10px}
+.robot-catalog-group>summary.robot-catalog-heading{cursor:pointer;list-style-position:inside;padding:10px;border:2px outset #d2c7e0;background:#e6dfec;color:#29204e}
+.robot-catalog-group[open]>summary.robot-catalog-heading{background:#d5c8e1}
+.robot-catalog-item{display:flex;flex-direction:column;min-width:0;padding:8px;border:2px outset #c0b1ca;background:#faf5e8}
+.robot-catalog-item .robot-card-actions{margin-top:auto;display:flex;justify-content:flex-end;gap:6px;padding-top:8px}
+.initial-sortie-adder>summary{cursor:pointer;padding:9px;background:#e6dfec;color:#29204e}
+@media(max-width:1050px){#editor.demo-part-active{height:auto}#editor.demo-part-active>.editor-center{height:var(--editor-viewport-height,calc(100vh - 160px));max-height:none}}
+@media(max-width:1250px){#editor.battle-part-active{grid-template-columns:190px minmax(360px,1fr)}}
+/* Mission metadata uses the same ivory/purple panels as the existing editor. */
+.mission-row .mission-location{color:#26345f;font-size:12px;font-weight:400;margin-top:9px}
+.mission-series-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.mission-row .mission-series-tag{display:inline-block;white-space:normal;color:#3e245e;background:#e7deef;border:1px solid #b4a3c7;padding:2px 7px;font-size:11px;font-weight:400;line-height:1.5;max-width:100%}
+#editor.intermission-part-active{grid-template-columns:200px minmax(0,1fr)}#editor.intermission-part-active #editor-properties-pane,#editor.intermission-part-active #editor-splitter{display:none}#intermission-area iframe{width:100%;height:calc(100vh - 180px);min-height:600px;border:0}

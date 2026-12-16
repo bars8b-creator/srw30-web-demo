@@ -1,0 +1,90 @@
+/* Match the approved EXE's Gulim/Batang, navy/gold frames and paper panels. */
+.studio-native-workspace {
+  color-scheme: light;
+  --bg:#111638; --panel:#f6f2e4; --panel2:#e0dcec; --cream:#f6f2e4;
+  --line:#9893b2; --ink:#1c234b; --muted:#535575; --blue:#363c8e;
+  --accent:#34204f; --gold:#d4bb75; --navy:#141d58;
+  font-family:'Gulim','굴림','Malgun Gothic',sans-serif;
+  color:var(--ink); background-color:#091346;
+  background-image:repeating-linear-gradient(45deg,#8b84cb14 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#778bcb0d 0 1px,transparent 1px 5px);
+}
+.studio-native-workspace main {max-width:1440px;padding:16px 20px 12px}
+.studio-native-workspace h1,.studio-native-workspace h2,.studio-native-workspace h3 {font-family:'Batang','바탕','Gulim',serif;color:var(--ink)}
+.studio-native-workspace h1 {font-size:24px}
+.studio-native-workspace .page-heading,.studio-native-workspace .native-heading {
+  padding:12px 18px;background:linear-gradient(120deg,#111956,#132669 50%,#16194b);
+  border:3px double #e4c873;outline:1px solid #0a0e37;border-radius:0;
+  box-shadow:inset 0 0 0 1px #7180b9,0 3px 0 #0a0e37;
+}
+.studio-native-workspace .page-heading h1,.studio-native-workspace .native-heading h1 {color:#fff0b2}
+.studio-native-workspace .page-heading .muted,.studio-native-workspace .page-heading .eyebrow,
+.studio-native-workspace .native-heading .eyebrow {color:#d8d8ef}
+.studio-native-workspace .panel,.studio-native-workspace .native-inspector,
+.studio-native-workspace .condition-panel,.studio-native-workspace .branch-panel {
+  color:var(--ink);background:linear-gradient(110deg,#fffcf1,#f6f2e4);
+  border:3px double var(--gold);border-radius:0;outline:1px solid #121838;
+  box-shadow:inset 0 0 0 1px #faf0c6,0 2px 0 #080d32;
+}
+.studio-native-workspace .section-heading {border-bottom:2px double #9893b2}
+.studio-native-workspace .muted,.studio-native-workspace .pane-heading span,
+.studio-native-workspace .unit-list small,.studio-native-workspace .empty-list {color:var(--muted)}
+.studio-native-workspace button,.studio-native-workspace .button,.studio-native-workspace .back-links a {
+  border-radius:0;border:1px solid #686182;background:linear-gradient(#fffcf1,#ded9e9);
+  color:#1c234b;box-shadow:inset 1px 1px #fff,1px 1px #0b1236;font-family:inherit;
+}
+.studio-native-workspace button:hover,.studio-native-workspace .button:hover {background:#faf0c6;border-color:#6d5889}
+.studio-native-workspace button.primary,.studio-native-workspace .primary {
+  color:#fff0b2;background:linear-gradient(#3d3e85,#24275c);border-color:#d4bb75;
+}
+.studio-native-workspace button.quiet {background:#ece8f0;color:#393656}
+.studio-native-workspace button:disabled {opacity:.5;box-shadow:none}
+.studio-native-workspace input,.studio-native-workspace select,.studio-native-workspace textarea {
+  color:#1c234b;background:#fffcf1;border:1px solid #89829d;border-radius:0;font-family:inherit;
+}
+.studio-native-workspace input[type=checkbox] {accent-color:#363c8e}
+.studio-native-workspace :focus-visible {outline:2px solid #7560a0;outline-offset:2px}
+.studio-native-workspace .status-chip,.studio-native-workspace .hero-badge,
+.studio-native-workspace .capability,.studio-native-workspace .source-line {
+  color:#393656;background:#e9e5ef;border-color:#a39ab7;
+}
+.studio-native-workspace .load-tools,.studio-native-workspace .source-summary,
+.studio-native-workspace .source-strip,.studio-native-workspace .native-toolbar,
+.studio-native-workspace .canvas-tools,.studio-native-workspace .canvas-legend {
+  color:#1c234b;background:#f6f2e4;border-color:#9893b2;
+}
+.studio-native-workspace .notice {color:#383151;background:#eee8d7;border:1px solid #b5a97b;border-radius:0}
+.studio-native-workspace .notice.error,.studio-native-workspace .error-text {color:#9b2334;background:#fff0ed}
+.studio-native-workspace .roster-pane,.studio-native-workspace .effect-list .rule-row,
+.studio-native-workspace .source-summary td,.studio-native-workspace .source-summary th {
+  color:var(--ink);background:#fffcf1;border-color:#aaa0b8;border-radius:0;
+}
+.studio-native-workspace .unit-list .series-heading {color:#34204f;background:#e0dcec}
+.studio-native-workspace .unit-list label:hover {background:#e9e5ef}
+.studio-native-workspace .panel label,.studio-native-workspace .panel label span,
+.studio-native-workspace .field-label,.studio-native-workspace .panel summary {color:var(--ink)}
+.studio-native-workspace .source-summary dt {color:#535575}
+.studio-native-workspace .unit-list label:has(input:checked) {background:#f5e9bd}
+.studio-native-workspace dialog {color:#1c234b;background:#f6f2e4;border:4px double #d4bb75;outline:2px solid #121838;border-radius:0}
+.studio-native-workspace dialog::backdrop {background:#091346b8}
+.studio-native-workspace .prerequisite-groups section {background:#fffcf1;border-color:#9893b2;border-radius:0}
+.studio-native-workspace .rule-row,.studio-native-workspace .rule-row code {color:var(--ink)}
+.studio-native-workspace .branch-panel h3,.studio-native-workspace .branch-panel p,
+.studio-native-workspace .branch-panel details {color:var(--ink)}
+.studio-native-workspace .mission-card .card-face {fill:#f6f2e4;stroke:#c3aa64}
+.studio-native-workspace .mission-card:hover .card-face,.studio-native-workspace .mission-card:focus .card-face {fill:#fff4c9;stroke:#f1d17a}
+.studio-native-workspace .mission-card.selected .card-face {fill:#e6dff1;stroke:#b59bd6}
+.studio-native-workspace .mission-card .card-title {fill:#1c234b}
+.studio-native-workspace .mission-card .card-id,.studio-native-workspace .mission-card .card-brief {fill:#535575}
+.studio-native-workspace .mission-card .card-series {fill:#285d50}
+.studio-native-workspace .canvas-note {color:#e0dcec}
+.studio-native-workspace .opening-wire {fill:none;stroke:#d4bb75;stroke-width:2.5}
+.studio-native-workspace .opening-label {fill:#f7e6ad;font-size:17px;font-weight:bold}
+.studio-native-workspace .opening-card .card-title {font-size:20px;font-weight:bold}
+.studio-native-workspace .opening-card .native-badge text {font-size:12px}
+.studio-native-workspace .opening-series-box {fill:#e9e1ce;stroke:#b9aa7c}
+.studio-native-workspace .opening-series-text {fill:#285d50;font-size:13px}
+.studio-native-workspace .opening-more {fill:#535575;font-size:12px}
+.studio-native-workspace .native-inspector h2 {color:#f7e6ad}
+.studio-native-workspace .source-strip b {color:#1c234b}
+.studio-native-workspace .canvas-tools button.active {background:#e4d6a7;color:#1c234b;border-color:#9d8447}
+@media(max-width:900px){.studio-native-workspace main{padding:12px}.studio-native-workspace .page-heading{padding:12px}}

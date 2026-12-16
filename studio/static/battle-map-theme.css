@@ -1,0 +1,94 @@
+/* Match the approved VN editor: ivory work surfaces, navy copy, and double gold frames. */
+.battle-part-active #future-area{padding:14px;color:#182757;border:4px double #dabe71;border-radius:0;background:linear-gradient(110deg,#fffcef,#f4f0df);box-shadow:inset 0 0 0 1px #fff3bc,inset 0 0 0 4px #192350,0 0 0 1px #060c2e}
+.battle-part-active .battle-map-host{min-width:0;color:#182757;font:inherit}
+.battle-part-active .battle-map-toolbar{display:flex;justify-content:flex-end;margin:0 0 12px}
+.battle-part-active .battle-map-toolbar[hidden]{display:none}
+.battle-part-active .battle-map-toolbar label{display:flex;align-items:center;gap:9px;margin:0;color:#182757;font-size:12px;font-weight:700}
+.battle-part-active .battle-map-toolbar select{width:auto;min-width:150px;margin:0}
+.battle-part-active .battle-map-module{min-width:0;padding:12px;border:4px double #b9a56c;border-radius:0;background:linear-gradient(110deg,#fffdf4,#f2eedf);box-shadow:inset 0 0 0 1px #fff3bc,0 0 0 1px #121849;color:#182757;font:inherit}
+.battle-part-active .battle-map-state{display:grid;place-items:center;min-height:180px;padding:24px;text-align:center;color:#283365}
+.battle-part-active .battle-map-module p,.battle-part-active .battle-map-module h3,.battle-part-active .battle-map-module h4{color:#182757}
+.battle-part-active .battle-map-module .battle-status{padding:9px 12px;border:3px double #b9a56c;border-radius:0;background:#f5f0e0;color:#263665;font-size:11px;line-height:1.6}
+.battle-part-active .battle-map-module .battle-toolbar,.battle-part-active .battle-map-module .battle-wave-tabs,.battle-part-active .battle-map-module .grid-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.battle-part-active .battle-map-module button,.battle-part-active #properties button{border:3px double #b9a56c;border-radius:0;background:linear-gradient(#fffdf5,#eee7d6);box-shadow:inset 0 0 0 1px #fff4c9;color:#182757;font:inherit}
+.battle-part-active .battle-map-module button:hover,.battle-part-active #properties button:hover{background:#e7def0;color:#241d5b}
+.battle-part-active .battle-map-module button.selected,.battle-part-active .battle-map-module button.active,.battle-part-active .battle-map-module button[aria-pressed="true"],.battle-part-active .battle-map-module .grid-controls button.selected,.battle-part-active .battle-map-module .robot-choice-card.selected,.battle-part-active #properties button.selected,.battle-part-active #properties button.active{border:4px double #efc87d;background:linear-gradient(90deg,#683065,#291f57);box-shadow:inset 0 0 0 1px #a95f8f;color:#ffe78a}
+.battle-part-active .battle-map-module .battle-unit.selected{outline:2px solid #efc87d;background:linear-gradient(90deg,#683065,#291f57);color:#ffe78a}
+.battle-part-active .battle-map-module .battle-unit.selected small,.battle-part-active .battle-map-module .battle-actions button.selected small{color:#fff0b8}
+.battle-part-active .battle-map-module .battle-unresolved{padding:8px;border:2px double #cfb776;background:#fbf6e7;color:#634e21}
+.battle-part-active .battle-map-module .battle-positions{width:100%;height:280px}
+.battle-part-active .battle-map-module .battle-positions .ally{fill:#447fad}
+.battle-part-active .battle-map-module .battle-positions .enemy{fill:#b24646}
+.battle-part-active .battle-map-module .battle-positions .chosen{stroke:#ffe047;stroke-width:4}
+.battle-part-active .battle-map-module .battle-positions text{font-size:11px}
+.battle-part-active .battle-map-module .battle-units,.battle-part-active .battle-map-module .battle-actions,.battle-part-active .battle-map-module .battle-event-list{display:grid;gap:6px}
+.battle-part-active .battle-map-module .battle-unit,.battle-part-active .battle-map-module .battle-actions button,.battle-part-active .battle-map-module .battle-event-list button{text-align:left;padding:10px;max-width:100%;overflow-wrap:anywhere}
+.battle-part-active .battle-map-module .battle-unit small,.battle-part-active .battle-map-module .battle-actions small,.battle-part-active .battle-map-module .battle-event-list small{display:block;margin-top:4px;color:#4f5877;font-size:11px}
+.battle-part-active .battle-map-module .grid-scroll{max-height:620px;overflow:auto;border:4px double #b9a56c;border-radius:0;background:#202d40;overscroll-behavior:contain}
+.battle-part-active .battle-map-module .grid-scroll svg{display:block;height:auto;max-width:none}
+.battle-part-active .battle-map-module .grid-tile{fill:transparent;stroke:#ecedcf;stroke-opacity:.45;stroke-width:.035;cursor:crosshair}
+.battle-part-active .battle-map-module .grid-tile.no-line{stroke:none}
+.battle-part-active .battle-map-module .grid-tile:hover{fill:#ffc44b;fill-opacity:.35;stroke:#ffe399;stroke-opacity:1;stroke-width:.08}
+.battle-part-active .battle-map-module .grid-axis{fill:#f0e9d6;font-size:.36px;text-anchor:middle;pointer-events:none}
+.battle-part-active .battle-map-module .grid-unit{cursor:pointer}
+.battle-part-active .battle-map-module .grid-unit rect{fill:#287caf;stroke:#eaf5ff;stroke-width:.05}
+.battle-part-active .battle-map-module .grid-unit.enemy rect{fill:#ac3338}
+.battle-part-active .battle-map-module .grid-unit.unknown rect{fill:#666}
+.battle-part-active .battle-map-module .grid-unit.selected rect{stroke:#ffe047;stroke-width:.12}
+.battle-part-active .battle-map-module .grid-unit text{fill:white;stroke:none;font-size:.5px;font-weight:bold;text-anchor:middle;pointer-events:none}
+.battle-part-active .battle-map-module .grid-name{pointer-events:none}
+.battle-part-active .battle-map-module .grid-name rect{fill:#162033;fill-opacity:.88;stroke:#ffe0a0;stroke-width:.025}
+.battle-part-active .battle-map-module .grid-name text{fill:white;font-size:.35px}
+.battle-part-active .battle-map-module .grid-target{fill:transparent;stroke:#ffe047;stroke-width:.1;pointer-events:none}
+.battle-part-active .battle-map-module .grid-selection{padding:10px;margin:8px 0;border:3px double #b9a56c;border-left:5px solid #67326c;border-radius:0;background:#fff9e8;color:#182757}
+.battle-part-active .battle-map-module .grid-selection strong,.battle-part-active .battle-map-module .grid-selection span{display:block;overflow-wrap:anywhere}
+.battle-part-active .battle-map-module .grid-selection span{margin-top:4px;font-size:12px;color:#303966}
+.battle-part-active #properties>label{display:block;margin:10px 0;color:#182757;font-size:13px;font-weight:700}
+.battle-part-active #properties input,.battle-part-active #properties select,.battle-part-active #properties textarea{display:block;box-sizing:border-box;width:100%;margin-top:5px;border:2px inset #b9a779;border-radius:0;background:#fffef6;color:#182757;font:inherit}
+.battle-part-active #properties textarea{min-height:75px}
+.battle-part-active #properties section{margin:15px 0;padding-top:10px;border-top:3px double #dabe71}
+.battle-part-active #properties pre,.battle-part-active .battle-map-module pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;border:2px groove #c3b092;background:#f5f0e0;color:#263665}
+.battle-part-active #properties .hint,.battle-part-active .battle-map-module .grid-note,.battle-part-active .battle-map-module .grid-hint{color:#283365}
+.battle-part-active #properties .robot-choice-card{background:#fffdf5;color:#182757}
+.battle-part-active #properties .robot-choice-card.selected{border:4px double #efc87d;background:linear-gradient(90deg,#683065,#291f57);color:#ffe78a}
+.battle-part-active #properties .robot-choice-card.selected .robot-card-name,.battle-part-active #properties .robot-choice-card.selected .robot-card-pilot{color:#ffe78a}
+.battle-map-active .unit-details-modal{box-sizing:border-box;border:4px double #dabe71;border-radius:0;background:#fffcef;color:#182757;box-shadow:inset 0 0 0 1px #fff3bc,0 0 0 1px #060c2e}
+.battle-map-active .unit-details-modal::backdrop{background:#091346b8}
+.battle-map-active .unit-details-modal header{border-bottom:4px double #dabe71;background:linear-gradient(95deg,#151f58,#281747);color:#fff0cc}
+.battle-map-active .unit-details-modal h2,.battle-map-active .unit-details-modal h3,.battle-map-active .unit-details-modal header strong,.battle-map-active .unit-details-modal label{color:#182757}
+.battle-map-active .unit-details-modal header h2,.battle-map-active .unit-details-modal header strong{color:#fff0cc}
+.battle-map-active .unit-details-modal header p,.battle-map-active .unit-details-modal .unit-details-hint{color:#283365}
+.battle-map-active .unit-details-modal input,.battle-map-active .unit-details-modal select,.battle-map-active .unit-details-modal textarea{border:2px inset #b9a779;border-radius:0;background:#fffef6;color:#182757;font:inherit}
+.battle-map-active .unit-details-modal section,.battle-map-active .unit-details-modal .unit-details-actions{border-color:#dabe71}
+.battle-map-active .unit-details-modal .unit-details-actions{background:#f5ecd7}
+.battle-map-active .unit-details-modal .unit-details-actions button{border:3px double #b9a56c;border-radius:0;background:#fff8e9;color:#182757}
+.battle-map-active .unit-details-modal .unit-details-actions button[type="submit"]{border:4px double #efc87d;background:linear-gradient(90deg,#683065,#291f57);color:#ffe78a}
+.battle-map-active .robot-info-modal{border:4px double #dabe71;border-radius:0;background:#fffcef;color:#182757;box-shadow:inset 0 0 0 1px #fff3bc,0 0 0 1px #060c2e}
+.battle-map-active .robot-info-modal>header{border-bottom:4px double #dabe71;background:linear-gradient(95deg,#151f58,#281747);color:#ffe78a}
+.battle-map-active .robot-info-modal>header h2{color:#fff0cc}
+.battle-map-active .robot-info-modal>header button{border:3px double #efc87d;border-radius:0;background:#291f57;color:#ffe78a}
+@media(max-width:850px){.battle-part-active .battle-map-module{padding:8px}.battle-part-active .battle-map-toolbar{justify-content:flex-start}.battle-part-active .battle-map-toolbar label{flex-wrap:wrap}}
+
+.battle-map-active .unit-details-modal>header p{color:#fff0b2!important;opacity:1}
+
+
+.battle-part-active .grid-minimap-panel{display:flex;align-items:center;gap:12px;margin:8px 0;color:#182757;font-size:12px}
+.battle-part-active [data-minimap]{width:140px;max-height:150px;display:block;border:3px double #b9a56c;background:#202d40;cursor:crosshair}
+.battle-part-active .minimap-ally{color:#54c9ff}.battle-part-active .minimap-enemy{color:#f76161}
+.battle-floating-tools.battle-unit-editor-below{position:fixed;z-index:60;margin:0;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border:3px ridge #e8d58b;background:#e8e1cd;box-shadow:4px 5px 0 #080e38b0;color:#101846}
+.battle-floating-title{display:flex;align-items:center;justify-content:space-between;flex:none;height:30px;padding:0 8px;box-sizing:border-box;color:#fff0ac;background:linear-gradient(90deg,#14245b,#593168);cursor:move;touch-action:none;user-select:none}
+.battle-floating-title button{font-size:11px;padding:2px 8px;min-height:22px}
+.battle-floating-body{flex:1;min-height:0;overflow:auto;padding:10px 12px 22px;scrollbar-gutter:stable}
+.battle-floating-body[hidden],.battle-floating-resize[hidden]{display:none}
+.battle-floating-tools[hidden]{display:none!important}
+.battle-floating-resize{position:absolute;right:0;bottom:0;width:22px;height:22px;padding:0;min-height:0;cursor:nwse-resize;touch-action:none}
+.battle-part-active .battle-floating-tools.battle-unit-editor-below{padding:0}
+.battle-part-active .battle-floating-tools>.battle-floating-title{height:30px;min-height:30px;max-height:30px;position:relative;top:auto;z-index:auto;border:0;box-shadow:none;font-size:12px}
+
+.sound-slot-picker{position:fixed;inset:100px 8px 65px;z-index:90;margin:auto;height:fit-content;max-height:calc(100vh - 170px)}
+
+.sound-slot-picker[open]{display:flex;flex-direction:column;gap:8px;height:calc(100vh - 180px);overflow:hidden}
+.sound-slot-picker .modal-heading,.sound-slot-picker>input{flex-shrink:0}
+.sound-slot-picker #media-items{max-height:120px;min-height:60px;flex-shrink:0;overflow:auto}
+.sound-slot-picker #media-detail{position:static;flex:1 1 auto;min-height:0;max-height:none;overflow:auto}
+.sound-slot-picker audio{height:38px}

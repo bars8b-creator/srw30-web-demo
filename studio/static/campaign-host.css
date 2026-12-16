@@ -1,0 +1,36 @@
+/* Nested content only; the EXE header/navigation/theme remain unchanged. */
+#campaign{height:calc(100vh - 140px);min-height:480px;display:flex;flex-direction:column;gap:10px;padding:14px 20px}
+.campaign-host-toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.campaign-host-toolbar h1{font-size:22px;margin:0;color:#f5e7c1}.campaign-host-toolbar label{margin-left:auto;display:flex;align-items:center;gap:8px;color:#f5e7c1}
+#campaign-host-message{margin:0}#campaign-host-message:empty{display:none}
+#campaign-frames{flex:1;min-height:0;border:1px solid var(--line,#6c728c);background:#121b3b}
+#campaign-frames iframe{width:100%;height:100%;border:0;display:block}#campaign-frames iframe[hidden]{display:none}
+.mission-heading-actions{display:flex;gap:8px;align-items:center}
+
+#mission-progression{max-height:250px;overflow:auto;font-size:12px;line-height:1.5;margin:10px 0}#mission-progression h3{font-size:13px;margin:0 0 5px}#mission-progression p{margin:5px 0}.mission-progress-rule{border-top:1px solid #8b8051;padding:5px 0}
+
+#mission-progression p{color:#f4eac3}#mission-progression .hint{color:#d7dff0}#mission-progression .warning{color:#ffd391}
+
+/* Mission selection: the protagonist and filters share one panel. */
+#missions .mission-choice-panel{display:grid;grid-template-columns:minmax(280px,36%) 1fr;gap:26px;padding:22px}
+.protagonist-choices{border-right:1px solid #b6a16c;padding-right:26px}.protagonist-choices h2,.mission-choice-filters h2{margin:0 0 14px;font-size:20px}
+.protagonist-choices button{display:flex;align-items:center;justify-content:flex-end;position:relative;isolation:isolate;overflow:hidden;width:100%;height:110px;margin:10px 0;padding:15px;font-size:22px;filter:grayscale(1);border:4px double #b9b8c7;background:linear-gradient(110deg,#213a75,#393951);color:#fff}
+.protagonist-choices button img{position:absolute;z-index:-1;left:0;top:0;width:47%;height:100%;object-fit:cover;object-position:center 18%}.protagonist-choices button span{text-shadow:2px 2px #14172d}.protagonist-choices button[aria-pressed="true"]{filter:none;border-color:#ffe48c;box-shadow:inset 0 0 12px #030e39,0 0 5px #eac45e;transform:translateY(2px);background:linear-gradient(110deg,#174a8a,#151c52)}
+#missions .mission-choice-filters{display:flex;flex-direction:column;gap:14px;background:none;border:0;padding:0;box-shadow:none}.mission-choice-filters>div:not([hidden]){display:grid;grid-template-columns:120px 1fr;align-items:center;gap:14px}.mission-choice-filters label{margin:0}.mission-choice-filters input,.mission-choice-filters select{width:100%}.mission-action-icon{font-size:30px;margin-right:12px;vertical-align:middle}#chart-undo,#chart-redo{font-size:32px;line-height:1;padding:8px 14px}.mission-location:empty{display:none}
+@media(max-width:750px){#missions .mission-choice-panel{grid-template-columns:1fr}.protagonist-choices{border-right:0;border-bottom:1px solid #b6a16c;padding:0}.protagonist-choices button{height:95px}.mission-choice-filters>div:not([hidden]){grid-template-columns:95px 1fr}}
+.mission-heading-actions button{font-size:18px;min-height:58px;background:linear-gradient(#383863,#111c51);color:#fff0bd;border:4px double #d7be73;padding:8px 18px}.mission-choice-panel{font-family:'Malgun Gothic',Gulim,sans-serif}.protagonist-choices button{font-family:'Malgun Gothic',Gulim,sans-serif;font-weight:700}.mission-choice-filters label{font-weight:700}#chart-undo,#chart-redo{min-width:55px}
+
+/* Reviewed against the user's two screens at the same window width. */
+#campaign{gap:8px;padding:8px 12px}.campaign-host-toolbar{gap:14px;min-height:52px}.campaign-host-toolbar h1{font:800 clamp(26px,2.4vw,36px)/1.2 'Malgun Gothic',Gulim,sans-serif;color:#ffedac;text-shadow:2px 2px #0a1035}.campaign-host-toolbar #campaign-detach{margin-left:auto;font-size:13px;padding:8px 12px;min-height:38px}.campaign-host-toolbar label{margin-left:0}.campaign-hero-badge{display:inline-flex;align-items:center;gap:10px;height:50px;min-width:262px;padding:0 14px 0 0;border:3px double #d2d9f7;box-shadow:inset 0 0 9px #6877a8,0 1px 3px #000;background:linear-gradient(#253b6d,#101b43);color:#fff9e9;font:700 19px/1.2 'Malgun Gothic',Gulim,sans-serif;white-space:nowrap}.campaign-hero-badge img{width:55px;height:44px;object-fit:cover;object-position:center 25%;border-right:1px solid #929cbd}.hero-person-icon{width:22px;height:24px;fill:#f4f4ff;flex:none}#campaign-frames{border:0;background:transparent}.mission-heading-actions{gap:10px;justify-content:flex-start}.mission-heading-actions button{padding:8px 16px}.mission-choice-panel h2{font-family:'Malgun Gothic',Gulim,sans-serif}
+@media(max-width:1100px){.campaign-host-toolbar{gap:10px}.campaign-host-toolbar h1{font-size:28px}.campaign-hero-badge{min-width:232px;font-size:17px;height:46px}.campaign-hero-badge img{height:40px;width:49px}.campaign-host-toolbar #campaign-detach{font-size:12px}#missions .mission-choice-panel{gap:20px}.protagonist-choices button{font-size:19px}.mission-heading-actions button{font-size:16px;padding:8px 12px}}
+/* Requested title/button lettering is displayed by bitmap-titles.js; semantic text stays available. */
+@media(max-width:1100px){.protagonist-choices button img{width:44%}}
+#emergency-reset-confirm-dialog{position:fixed;inset:0;margin:auto;width:min(540px,calc(100vw - 40px));max-height:calc(100vh - 40px);padding:26px;overflow:auto;box-shadow:0 12px 52px #0009}
+#emergency-reset-confirm-dialog h2{margin:0 0 18px;line-height:1.5;font-size:22px;overflow-wrap:anywhere}
+#emergency-reset-confirm-dialog p{line-height:1.8;margin:0 0 22px}
+#emergency-reset-confirm-dialog .actions{justify-content:flex-end;gap:12px;margin:0}
+#emergency-reset-confirm-dialog button{min-width:90px;min-height:44px}
+#emergency-reset-confirm-dialog::backdrop{background:#050a11b8}
+
+/* Shared navigation keeps labels intact as the chart tab and global history are added. */
+body>header{height:auto;min-height:80px;flex-wrap:wrap;gap:8px}body>header>nav{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto}body>header>nav button{white-space:nowrap;flex:0 0 auto;gap:6px;padding:8px 10px;min-height:48px}body>header .header-actions{flex:0 0 auto;gap:6px}#chart-undo,#chart-redo{width:48px;min-width:48px;padding:5px;font-size:28px}#campaign{height:calc(100dvh - var(--studio-header-height,80px) - 60px)}@media(max-width:1450px){body>header>nav button{font-size:13px;padding:7px 8px;gap:5px}}@media(max-width:1050px){body>header>nav{flex-basis:100%}body>header .header-actions{margin-left:auto}body>header>nav button{font-size:13px;padding:7px 9px}}

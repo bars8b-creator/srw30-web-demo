@@ -1,0 +1,14 @@
+/* Use the resident series bar and turn it into one clear, keyboard-accessible button. */
+.unit-list .series-heading[data-roster-fold]{padding:0}
+.unit-list .series-heading .roster-series-toggle{
+ display:flex;align-items:center;gap:6px;width:100%;min-width:0;box-sizing:border-box;padding:5px 8px;margin:0;
+ border:1px solid transparent;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;font-weight:700;text-align:left;
+ cursor:pointer;line-height:1.4;
+}
+.unit-list .series-heading .roster-series-toggle:hover{background-color:rgba(42,42,97,.08);border-color:#75688d}
+.unit-list .series-heading .roster-series-toggle:focus-visible{outline:2px solid #6c4b10;outline-offset:-2px}
+.roster-series-toggle .roster-fold-icon{font-weight:900;inline-size:12px;flex:none;text-align:center}
+.roster-series-toggle .roster-series-name{min-width:0;overflow-wrap:anywhere}
+.roster-series-toggle .roster-series-action{margin-inline-start:auto;font-size:11px;white-space:nowrap}
+.roster-series-toggle .roster-series-count{white-space:nowrap;font-size:10px;border:1px solid #8c7854;background:#fbefca;color:#3a3151;padding:0 4px}
+.roster-series-count[hidden],.roster-series-body[hidden]{display:none!important}

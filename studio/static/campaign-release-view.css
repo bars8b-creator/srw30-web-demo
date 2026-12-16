@@ -1,0 +1,19 @@
+#release-canvas{width:100%;flex:1;min-height:160px;touch-action:none;cursor:grab;background:#16293d}
+#release-canvas text{fill:#e6e7d3;font:13px '맑은 고딕',sans-serif;pointer-events:none}
+#release-canvas .release-lane{font-size:23px;fill:#e3cf8d}
+#release-canvas .release-kind{font-size:9px;fill:#d2d5ae}
+#release-canvas .release-series{font-size:10px;fill:#a9d5c6}
+.release-node{cursor:pointer}.release-node rect{fill:#2e4666;stroke:#d9c38d;stroke-width:2}
+.release-node.pending rect{fill:#363d51;stroke-dasharray:5 4}.release-node.selected rect{fill:#6b3e66;stroke:#ffe5a1;stroke-width:4}
+.release-node:focus{outline:none}.release-node:focus rect{stroke:#fff;stroke-width:4}
+.release-edge{fill:none;stroke:#a5b9c6;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}
+.release-note{background:#14243c;color:#c4d5dd;padding:9px 12px;font-size:11px;line-height:1.6}.release-note p{margin:4px 0}.release-note small{color:#cfbc92}
+.release-search{position:relative;padding:5px 8px;background:#14243c}.release-search input{width:100%;padding:7px;font-size:11px}
+#release-search-results{position:absolute;z-index:4;left:8px;right:8px;top:36px;max-height:240px;overflow:auto;background:#17253f}
+#release-search-results button{display:block;white-space:normal;width:100%;font-size:11px;text-align:left}#release-search-results p{padding:10px}
+#release-detail{overflow-wrap:anywhere;font-size:12px;line-height:1.7}#release-detail h3{font-size:16px;margin:5px 0}
+#release-detail details{border-top:1px solid #b6ab94;padding:9px 0}#release-detail summary{cursor:pointer;font-weight:bold}
+#release-detail ul{padding-left:18px}#release-detail small{display:block;color:#666478;font-size:10px}
+#release-detail pre{font:10px monospace;max-height:180px;overflow:auto;white-space:pre-wrap}
+#release-detail code{font-size:10px}.release-mode .authoring-tools,.release-mode .rule-editor,.release-mode #check,.release-mode #check-result,.release-mode #undo,.release-mode #redo{display:none!important}
+#release-panel .tools{flex-wrap:wrap}#release-panel .tools button,#release-panel .tools select{font-size:10px}

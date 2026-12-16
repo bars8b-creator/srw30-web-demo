@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'"><link rel="icon" href="data:,"><script src="./sample.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시나리오 에디터 30</title><link rel="stylesheet" href="/srw30-web-demo/studio/static/editor.css">
+<link rel="stylesheet" href="/srw30-web-demo/studio/static/vn-theme.css">
+<link rel="stylesheet" href="/srw30-web-demo/studio/static/vn-ornate.css">
+<link rel="stylesheet" href="/srw30-web-demo/studio/static/bitmap-titles.css"><link rel="stylesheet" href="/srw30-web-demo/studio/static/update-progress.css">
+<link id="battle-map-grid-stylesheet" rel="stylesheet" href="/srw30-web-demo/studio/static/battle-map/grid.css" disabled><link id="battle-event-stylesheet" rel="stylesheet" href="/srw30-web-demo/studio/static/battle-map/event_trigger_editor.css" disabled><link rel="stylesheet" href="/srw30-web-demo/studio/static/battle-map-theme.css">
+<link rel="stylesheet" href="/srw30-web-demo/studio/static/editor-splitter.css">
+<link rel="stylesheet" href="/srw30-web-demo/studio/static/editor-refinement.css">
+<link rel="stylesheet" href="/srw30-web-demo/studio/static/campaign-host.css">
+<meta name="editor-token" content="__EDITOR_TOKEN__"><style>#home-roster-dialog:not([data-window-maximized="1"]){width:min(720px,calc(100vw - 32px));max-height:85vh;overflow:auto}#home-roster-dialog [hidden]{display:none!important}#home-roster-slot{width:100%}.editor-prose-help{margin:6px 0}.editor-prose-help>summary{cursor:pointer;font-size:12px;font-weight:600}.editor-prose-help>p{margin:6px 0 8px}.editor-prose-help>summary:focus-visible{outline:2px solid #659de8;outline-offset:2px}</style> <link rel="stylesheet" href="/srw30-web-demo/studio/static/game-apply-review.css">
+<link rel="stylesheet" href="/srw30-web-demo/studio/static/button-icons.css"></head>
+<body>
+<header><a class="brand" href="#home"><span class="brandmark">30</span><span>SRW30 <small>이야기 에디터</small></span></a>
+<nav aria-label="주요 화면"><button data-tab="home" class="active"><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#home"/></svg>홈</button><button data-tab="missions"><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#missions"/></svg>미션 선택</button><button data-tab="editor"><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#editor"/></svg>미션 편집</button><button data-tab="campaign"><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#missions"/></svg>시나리오 차트</button><button id="reset-global" class="emergency-reset" title="즉시 복구 요청 · 자동 백업 · 게임 실행 중에는 종료 후 자동 원복"><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#reset"/></svg>전체 초기화</button><button id="chart-undo" disabled aria-label="현재 편집 실행취소" title="실행취소">↶</button><button id="chart-redo" disabled aria-label="현재 편집 다시실행" title="다시실행">↷</button></nav>
+<div class="header-actions"><button id="save-as" disabled><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#save"/></svg>다른 이름으로 저장</button><button id="game-apply-current" class="primary" disabled title="실행 중인 Infinity 모드툴에 패치를 자동 등록합니다."><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#editor"/></svg>기존 미션 · 모드 적용</button><button id="game-apply-new-save" class="primary" disabled title="차트와 저장한 미션의 적용 내역을 확인합니다."><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#game"/></svg>통합 게임 적용</button></div></header>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<dialog id="emergency-reset-confirm-dialog" aria-labelledby="emergency-reset-confirm-title" aria-describedby="emergency-reset-confirm-description">
+<h2 id="emergency-reset-confirm-title">전체 변경값을 초기화할까요?</h2>
+<p id="emergency-reset-confirm-description">기존 전체 초기화 절차로 편집본을 백업하고 게임 적용분과 대상 편집본을 원문으로 복구합니다. 게임 실행 중에는 종료 후 진행하며 세이브는 덮어쓰지 않습니다.</p>
+<div class="actions"><button id="cancel-emergency-reset-confirm" type="button" autofocus>취소</button><button id="accept-emergency-reset-confirm" type="button" class="primary">초기화</button></div>
+</dialog>
+<dialog id="campaign-hero-dialog" aria-labelledby="campaign-hero-dialog-title"><h2 id="campaign-hero-dialog-title">스토리 주인공 선택</h2><p id="campaign-hero-guidance">남/녀 주인공을 먼저 선택해주세요</p><div class="actions"><button id="campaign-hero-confirm" autofocus>확인</button></div></dialog>
+<main>
+<section id="home" class="page">
+<article class="workspace-start"><div><p class="eyebrow">SRW30 STORY WORKSPACE</p><h1>나만의 슈퍼로봇대전 이야기</h1><p>기존 미션을 선택하고, 대화와 장면을 편집하세요.</p><div id="workspace-summary" class="workspace-summary">자료 연결 상태를 확인하고 있습니다.</div></div><div><button id="start-editing" class="primary">미션 편집 시작 →</button><p>저장한 작업은 아래 프로젝트 관리에서 이어갑니다.</p><button id="refresh-characters">인물 자료 새로고침</button></div></article>
+<div class="page-heading"><div><p class="eyebrow">WORKSPACE</p><h1>이야기를 시작할 준비</h1><p>설치된 게임 폴더를 연결하고 미션을 편집하세요.</p></div><span class="tag">게임 자료 읽기 전용</span></div>
+<div class="connection-grid">
+<article class="card"><div class="card-title"><span class="step">01</span><div><h2>슈퍼로봇대전 30</h2><p>srw30.exe가 있는 게임 폴더</p></div><span id="game-badge" class="badge">확인 전</span></div>
+<label for="game-path">게임 경로</label><input id="game-path" spellcheck="false"><div class="actions"><button id="game-browse">폴더 찾아보기</button><button id="game-connect" class="primary">게임 등록·확인</button></div><div id="game-result" class="connection-result">경로를 등록하면 실행 파일과 설치된 미션 자료를 확인합니다.</div><div class="actions"><button id="home-roster-open" type="button" disabled><span aria-hidden="true">▣</span> 내 세이브 선택</button></div><p id="home-roster-state" class="hint" aria-live="polite">세이브 미연동 · 기존 방식으로 편집</p>
+<dialog id="home-roster-dialog" class="mission-dialog game-save-dialog" aria-labelledby="home-roster-title">
+  <div class="save-dialog-title"><h2 id="home-roster-title">내 세이브의 보유 기체</h2><button id="home-roster-close" type="button" aria-label="세이브 선택 닫기">×</button></div>
+  <p class="hint">세이브 파일은 변경하지 않아.</p>
+  <div id="home-roster-choice" hidden><p>내 세이브의 보유 기체를 편집에 사용할까?</p><div class="actions"><button id="home-roster-yes" type="button" class="primary">▣ 세이브 선택</button><button id="home-roster-skip" type="button">↪ 건너뛰기</button></div></div>
+  <div id="home-roster-choices" hidden><label for="home-roster-slot">전략 페이즈 저장 슬롯</label><select id="home-roster-slot"></select><div class="actions"><button id="home-roster-load" type="button" disabled>▤ 불러온 명단 읽기</button></div></div>
+  <p id="home-roster-note" class="hint" role="status"></p><ul id="home-roster-list"></ul>
+</dialog>
+</article>
+<article class="card"><div class="card-title"><span class="step">02</span><div><h2>30모드</h2><p>추가 목록·패치용 폴더 (선택)</p></div><span id="mod-badge" class="badge">확인 전</span></div>
+<label for="mod-path">모드 경로</label><input id="mod-path" spellcheck="false"><div class="actions"><button id="mod-browse">폴더 찾아보기</button><button id="mod-connect" class="primary">모드 등록·확인</button><button id="mod-update" class="primary">업데이트 점검</button><button id="battle-reconnect" type="button">현재 미션 자료 재연결</button></div><div id="mod-update-progress" class="update-progress" data-state="IDLE" aria-label="업데이트 전체 작업률"><div class="update-progress-heading"><strong id="mod-update-stage">업데이트 대기</strong><span id="mod-update-percent">0%</span></div><progress id="mod-update-meter" max="100" value="0" aria-label="업데이트 전체 작업률">0%</progress><div id="mod-update-detail" class="hint" aria-live="polite">업데이트 점검을 누르면 검수·갱신 진행률이 표시됩니다.</div></div><div id="mod-result" class="connection-result">모드 패키지와 기체·파일럿 목록을 읽습니다.</div><details class="editor-prose-help"><summary>안내 보기</summary><p class="hint">모드 업데이트 후 점검하면 작업본·연결 자료를 백업하고 설치된 버전에 맞춰 미션 목록을 다시 연결합니다. 게임 파일은 변경하지 않습니다.</p></details><pre id="mod-update-result" class="hint" role="status" aria-live="polite"></pre></article>
+</div>
+<div id="comparison" class="connection-summary">SRW30 게임 폴더를 연결해 주세요.</div>
+<div class="management-grid"><article class="card"><div class="card-title"><div><h2>프로젝트 관리</h2><p>수정본과 원문을 별도로 보관합니다.</p></div></div><label for="project-name">현재 프로젝트</label><input id="project-name" placeholder="미션을 선택해 작업 프로젝트를 만드세요." disabled><div class="actions"><button id="save" class="primary">프로젝트 저장</button><button id="check">변경 검사</button></div>
+<label for="saved-projects">저장한 프로젝트</label><div class="inline"><select id="saved-projects"><option value="">저장한 프로젝트 없음</option></select><button id="reopen">열기</button></div>
+<div class="actions"><button id="export-story">편집 파일 내보내기</button><button id="import-story">편집 파일 불러오기</button><input id="story-upload" type="file" accept=".srw30story" hidden></div>
+<details class="editor-prose-help"><summary>안내 보기</summary><p class="hint">.srw30story 파일에는 편집 내용·원문·업로드 배경·BGM·효과음이 함께 보관됩니다. 파일 불러오기는 최대 96 MB를 지원합니다. 저장 전 원본과 이전 저장본을 자동 백업합니다.</p></details>
+<div class="actions"><button id="reset-project">전체 초기화</button></div><details class="editor-prose-help"><summary>안내 보기</summary><p class="hint">게임 적용분과 현재 프로젝트의 모든 편집을 원문으로 되돌립니다. 언제든 복구를 요청할 수 있으며 게임 실행 중에는 종료 후 자동 원복합니다. 초기화 직전 편집본도 백업됩니다.</p></details>
+<div id="check-result" class="hint">저장은 작업본에만 반영됩니다.</div><div id="persistence-result" class="hint" aria-live="polite"></div></article>
+<article class="card"><div class="card-title"><div><h2>로그·진단</h2><p>문제가 발생한 단계와 이전 실행 기록을 확인합니다.</p></div></div><div class="diagnostic-symbol">⌁<span>기록으로 이어지는 작업</span></div><div class="actions"><button id="logs">로그 보기</button><button id="export-diagnostics" class="primary">진단 파일 내보내기</button></div><div id="diagnostic-result" class="hint">버전·입력 해시·처리 단계·오류 정보를 내보냅니다.</div></article></div>
+<article class="card" style="margin-top:22px"><div class="card-title"><div><h2>원본 읽기 진단</h2><p>원본 구간·코드·파일을 확인할 때 사용합니다.</p></div><button id="source-diagnostics">현재 미션 진단</button></div><details id="source-diagnostics-panel"><summary>원본 정보 보기</summary><p id="diagnostic-mission" class="hint">미션 선택 전</p><p id="flow-candidates" class="code"></p><p id="source-resource-summary" class="hint"></p><div id="source-resource-list"></div></details></article>
+<article class="card" style="margin-top:22px"><div class="card-title"><div><h2>기존 미션 · 모드 적용</h2><p id="game-mission-label">미션을 선택하면 원본 출력 대상을 자동으로 확인합니다.</p></div><button id="game-status">적용 상태 확인</button></div>
+<p id="game-support-result" class="hint" aria-live="polite">미션을 선택하세요.</p>
+<details class="editor-prose-help"><summary>적용 방법 보기</summary><p class="hint">기존 미션의 변경분을 패치 파일로 저장합니다. Infinity ModTool의 미션·맵 에디터에서 「본편 미션 트리거 편집 → 패치 가져오기」를 실행해야 게임에 반영됩니다. 이 화면에서는 게임 파일이나 세이브를 변경하지 않습니다.</p></details><div class="actions"><button id="game-trial-row">첫 편집 가능 대사로 이동</button><button id="game-prepare">패치 미리보기</button><button id="game-apply" class="primary" disabled>모드 패치 파일 만들기</button></div>
+<pre id="game-trial-result" class="hint" aria-live="polite">적용 상태 확인을 누르세요.</pre></article>
+<div class="home-bottom"><span>기존 대사·인물 배치·설치 배경을 준비합니다. 복수 대사 뒤 인물 복원 계획을 함께 확인하세요.</span><button id="go-missions" class="primary">미션 선택으로 이동 →</button></div>
+</section>
+<section id="missions" class="page" hidden>
+<div class="page-heading"><div><p class="eyebrow">MISSIONS</p><h1>어떤 미션을 편집할까요?</h1><p id="mission-coverage">홈에서 게임 경로를 확인하면 설치 목록을 읽을 수 있습니다.</p></div><div class="mission-heading-actions"><button id="open-campaign"><svg class="mission-action-icon" aria-hidden="true" viewBox="0 0 32 32" width="34" height="34"><path d="M16 7v9M5 24v-8h22v8" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><rect x="11" y="2" width="10" height="8" rx="2"/><rect x="1" y="22" width="8" height="8" rx="2"/><rect x="12" y="22" width="8" height="8" rx="2"/><rect x="23" y="22" width="8" height="8" rx="2"/></g></svg>시나리오 차트</button><button id="reload-missions"><span class="mission-action-icon" aria-hidden="true">⟳</span>미션 목록 새로고침</button></div></div>
+<article class="card mission-choice-panel"><section class="protagonist-choices" aria-label="주인공 선택"><h2>주인공 선택</h2><select id="mission-protagonist" hidden aria-label="스토리 주인공 선택"><option value="">주인공을 선택하세요</option><option value="male">남주인공(엣지)</option><option value="female">여주인공(아즈)</option></select><button type="button" data-protagonist="male" aria-pressed="false"><img src="/srw30-web-demo/studio/static/title-art/sample-hero.svg" alt="엣지" width="752" height="1024" loading="eager"><span>남주인공(엣지)</span></button><button type="button" data-protagonist="female" aria-pressed="false"><img src="/srw30-web-demo/studio/static/title-art/sample-hero.svg" alt="아즈" width="776" height="928" loading="eager"><span>여주인공(아즈)</span></button></section><section class="filter-card mission-choice-filters"><h2>미션 선택</h2><div><label for="category">카테고리</label><select id="category"><option>KEY 시나리오</option><option>SIDE 시나리오</option><option>함내 미션</option><option>전선 미션</option><option>유산 미션</option><option value="">전체 · 분류 확인 중 포함</option></select></div><div><label for="route">공략 루트</label><select id="route"><option value="">전체 루트</option><option>지상</option><option>우주</option><option>공통</option><option>배제(왼쪽)</option><option>교정(오른쪽)</option></select></div><div class="search-field"><label for="mission-search">공략 번호·제목 검색</label><input id="mission-search" placeholder="예: KEY 07, 일어서는 전사들"></div><select id="mission-pack" hidden><option value="">모든 콘텐츠</option></select><div hidden><div class="mission-select-field"><label for="mission-dropdown">상세 미션 · 선택하면 편집 화면으로 이동</label><select id="mission-dropdown"><option value="">미션 선택</option></select></div><div class="mission-search-options"><label class="checkbox"><input id="mission-all-search" type="checkbox">모든 카테고리에서 검색</label><label class="checkbox"><input id="mission-diagnostics" type="checkbox">제목 미연결 항목도 표시</label></div></div></section></article>
+<details class="editor-prose-help"><summary>안내 보기</summary><p class="hint">KEY·SIDE 번호는 <a href="https://funkygame.tistory.com/2422" target="_blank" rel="noopener">공략차트</a>의 분류 번호입니다. 게임의 고정 진행 순서를 뜻하지 않습니다. 같은 제목의 미션은 원본 자료에서 확인한 파트·지역·대화 구분으로 표시합니다. 확인되지 않은 구분은 확인 중으로 남깁니다.</p></details>
+<p id="mission-count" class="hint" aria-live="polite">미션 목록을 읽는 중입니다.</p>
+<div id="mission-list" class="mission-list"></div>
+</section>
+<section id="campaign" class="page" hidden><div class="campaign-host-toolbar"><button id="campaign-return">← 미션 선택</button><h1>시나리오 차트</h1><span id="campaign-hero" class="campaign-hero-badge" role="group"><img id="campaign-hero-face" alt="" hidden><svg viewBox="0 0 24 24" class="hero-person-icon" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-5a8 8 0 0 1 16 0v5Z"/></svg><span data-hero-label></span></span><label id="campaign-project-picker" hidden>차트 작업<select id="campaign-project"><option value="">차트 작업 선택</option></select></label><button id="campaign-detach" type="button" title="현재 차트를 별도 창에서 이어서 편집" disabled>새 창으로 열기 ↗</button></div><p id="campaign-host-message" role="status"></p><div id="campaign-frames"></div></section>
+<section id="editor" class="editor-page" hidden>
+<aside class="left-sidebar"><p class="eyebrow">SCENARIO</p><h2 id="mission-label">미션 선택 전</h2><button type="button" data-part="intermission" class="sidebar-intermission" aria-label="인터미션"><svg class="nav-icon" aria-hidden="true"><use href="/srw30-web-demo/studio/static/vn-icons.svg#missions"/></svg>인터미션</button><p id="project-story-route" class="hint"></p><section id="mission-progression" class="sidebar-note" aria-label="적용된 차트 진행 조건" hidden></section><button data-part="opening" class="active"><span>01</span> 오프닝 데모</button><button data-part="battle"><span>02</span> 전투 맵</button><button data-part="events"><span>03</span> 전투 맵 이벤트</button><button data-part="ending"><span>04</span> 엔딩 데모</button><div class="sidebar-note">원문과 수정본 분리<br>적용·초기화 시 자동 백업</div></aside>
+<div id="editor-center-pane" class="editor-center"><div class="editor-heading"><div><p class="eyebrow">EDIT</p><h1 id="part-heading">오프닝 데모</h1></div><span id="source-status" class="tag">원본 연결 전</span></div>
+<div id="source-choice" class="card" hidden><h2>원본 구간 불러오기 지원 준비 중</h2><p>이 미션의 오프닝·엔딩 연결에는 추가 확인이 필요합니다.</p><p id="source-choice-reasons" class="code"></p><p>다른 미션을 선택하거나 홈에서 원본 읽기 진단을 확인할 수 있습니다. 기존 작업본은 보존됩니다.</p></div>
+<div id="demo-area"><div id="preview" class="scene-preview"><img id="preview-bg" alt="선택 배경" hidden><div id="bg-missing">배경 이미지 연결 전</div><img id="preview-actor" class="cast-portrait cast-left" alt="좌측 인물 상반신" hidden><img id="preview-actor-center" class="cast-portrait cast-center" alt="중앙 인물 상반신" hidden><img id="preview-actor-right" class="cast-portrait cast-right" alt="우측 인물 상반신" hidden><div id="actor-missing">화자 이미지 연결 전</div><div class="dialogue-window"><div id="preview-name">인물 미선택</div><div id="preview-text">미션과 대사를 선택하세요.</div></div></div><div id="demo-scroll" class="demo-scroll" tabindex="0" aria-label="장면구간 편집"><p id="background-evidence" class="hint" hidden></p><p id="support" class="hint"></p>
+<div class="section-heading"><h2>장면구간</h2><div><button id="add-segment">＋ 구간</button><button id="add-dialogue">＋ 대사</button></div></div><div id="segments" class="segment-list"></div></div></div>
+<div id="intermission-area" hidden></div><div id="future-area" class="card" hidden></div></div>
+<div id="editor-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editor-center-pane editor-properties-pane" aria-label="중앙·우측 너비 조절" title="좌우로 드래그해 너비 조절 · 방향키로 조절 · 두 번 클릭하면 기본 너비"></div>
+<aside id="editor-properties-pane" class="right-sidebar"><div class="property-heading"><p class="eyebrow">PROPERTIES</p><h2 id="property-title">항목 설정</h2></div><div id="properties"><p class="hint">구간 또는 대사를 선택하세요.</p></div></aside>
+</section>
+</main>
+<footer id="workspace-footer" aria-label="작업 상태"><span id="dirty-indicator" role="status" aria-live="polite">프로젝트 없음</span><span id="footer-game-state" role="status" aria-live="polite">웹 검수 · 게임 연결 없음</span><button id="cancel-emergency" hidden>복구 대기 취소</button><span class="version">웹 검수 · 예시 데이터</span></footer>
+<dialog id="save-as-dialog" aria-labelledby="save-as-title"><h2 id="save-as-title">다른 이름으로 저장</h2><label for="save-as-name">프로젝트 제목</label><input id="save-as-name" maxlength="160" autocomplete="off"><label for="save-as-project">저장 위치</label><select id="save-as-project"><option value="">새 프로젝트로 저장</option></select><p id="save-as-warning" class="hint">새 프로젝트를 만들고 현재 프로젝트를 보존합니다.</p><div class="actions"><button id="save-as-cancel">취소</button><button id="save-as-confirm" class="primary">저장</button></div></dialog>
+<dialog id="media-dialog"><div class="modal-heading"><div><p class="eyebrow">MEDIA LIBRARY</p><h2 id="media-title">자료 선택</h2></div><button id="close-media">닫기</button></div><input id="media-search" aria-label="자료 검색" placeholder="이름·설명·코드 검색"><button id="media-reset" hidden>원본 유지 / 선택 해제</button><div id="media-items" class="media-grid"></div><section id="media-detail" hidden></section></dialog>
+<dialog id="log-dialog"><div class="modal-heading"><div><p class="eyebrow">DIAGNOSTICS</p><h2>작업 로그</h2></div><button id="close-logs">닫기</button></div><div class="inline"><select id="log-level"><option value="">전체</option><option>ERROR</option><option>INFO</option></select><label class="checkbox"><input type="checkbox" id="previous-logs"> 이전 실행 포함</label><button id="refresh-logs">새로고침</button><button id="copy-log">선택 상세 복사</button></div><div class="log-layout"><div id="log-rows"></div><pre id="log-detail">기록을 선택하세요.</pre></div></dialog>
+<dialog id="switch-dialog"><h2>편집 내용을 저장할까요?</h2><p>다른 미션 또는 프로젝트로 전환합니다.</p><div class="actions"><button data-switch="save" class="primary">저장 후 전환</button><button data-switch="discard">저장하지 않고 전환</button><button data-switch="cancel">취소</button></div></dialog>
+<dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">게임·현재 프로젝트를 전체 초기화할까요?</h2><p id="reset-project-label"></p><p>SRW30 게임을 완전히 종료한 뒤 실행하세요. 이 에디터의 게임 적용분을 백업 원본으로 복원하고 현재 프로젝트의 오프닝·엔딩 대사, 인물·표정·위치, 구간 순서, 배경·음원 선택과 설명을 원문으로 되돌립니다. 추가 구간·대사도 편집본에서 제거됩니다.</p><p>미저장 내용을 포함한 초기화 직전 편집본과 업로드 배경은 백업합니다. 다른 편집 프로젝트는 유지하며 세이브를 덮어쓰지 않습니다.</p><div class="actions"><button id="cancel-reset">취소</button><button id="confirm-reset" class="primary">백업 후 전체 초기화</button></div></dialog>
+<dialog id="background-size-dialog" aria-labelledby="background-size-title"><h2 id="background-size-title">배경 이미지 크기를 확인하세요</h2><p>권장 규격은 <strong>1920 × 1080 px</strong>입니다.</p><p id="background-size-actual"></p><p>다른 크기는 게임 화면에서 비율이 어긋나거나 여백이 생길 수 있습니다. 이미지를 자동으로 자르거나 늘리지 않습니다.</p><div class="actions"><button id="background-size-cancel">취소 · 다른 이미지 선택</button><button id="background-size-continue" class="primary">원본 크기로 업로드</button></div></dialog>
+ <dialog id="game-bundle" class="game-apply-review" aria-labelledby="bundle-heading">
+  <h2 id="bundle-heading">게임 적용 내역</h2>
+  <p data-bundle="title"></p>
+  <div class="game-apply-review-panels">
+   <section><strong>차트 · 인터미션</strong><pre data-bundle="detail"></pre>
+    <button type="button" data-bundle="registration" hidden>신규 미션 합성 검사</button>
+   </section>
+   <section><strong>기존 미션 · 모드 패치</strong>
+    <p>차트에 연결된 기존 미션을 자동 선택합니다. 같은 미션의 사본이 여러 개면 하나만 선택하세요. 미저장 편집은 포함되지 않습니다.</p>
+    <fieldset data-bundle="list" aria-label="기존 미션 저장본"></fieldset>
+   </section>
+  </div>
+  <p data-bundle="note" role="status"></p>
+  <div data-bundle="recheck" hidden>
+   <label>가져온 뒤 ModTool에서 다시 내보낸 패치 선택
+    <input type="file" data-bundle="shares" accept=".json" multiple>
+   </label>
+   <p>미션과 내용을 대조합니다. 실제 활성화 여부는 ModTool에서 확인하세요. 차트 적용 취소 시 가져온 모드 패치는 유지됩니다.</p>
+   <button type="button" data-bundle="verify">패치 대조 후 차트 검토</button>
+  </div>
+  <button type="button" data-bundle="cancel">닫기</button>
+  <button type="button" data-bundle="auto" hidden>모드 자동 등록 후 통합 적용</button>
+  <button type="button" data-bundle="next" class="primary">차트 적용 검토</button>
+ </dialog>
+ <dialog id="game-apply-review" class="game-apply-review" aria-labelledby="game-apply-review-title">
+  <h2 id="game-apply-review-title">게임 적용 전 검수</h2>
+  <p id="game-apply-review-context" class="hint"></p>
+  <dl class="game-apply-review-steps" aria-label="단계별 결과" aria-live="polite">
+   <div><dt>편집본 저장</dt><dd id="game-apply-review-save"></dd></div>
+   <div><dt>적용 전 확인</dt><dd id="game-apply-review-preflight"></dd></div>
+   <div><dt>Steam 게임 파일 적용</dt><dd id="game-apply-review-game"></dd></div>
+   <div><dt>세이브 슬롯 준비</dt><dd id="game-apply-review-slot"></dd></div>
+  </dl>
+  <div class="game-apply-review-panels">
+   <details id="game-apply-review-comparison"><summary>원본과 편집값 / 출력 검사</summary><pre id="game-apply-review-detail"></pre></details>
+   <section aria-label="적용 대상과 복구"><strong>적용 대상과 복구</strong><p id="game-apply-review-target"></p><p>게임을 완전히 종료해야 적용할 수 있습니다. 파일을 바꾸기 전에 백업합니다.</p><p id="game-apply-review-slot-detail"></p></section>
+  </div>
+  <p id="game-apply-review-notice" role="status"></p>
+  <div class="actions"><button type="button" id="game-apply-review-close">취소</button><button type="button" id="game-apply-review-confirm" class="primary">게임에 적용</button></div>
+ </dialog>
+ <dialog id="game-trial-dialog" aria-labelledby="game-trial-title"><h2 id="game-trial-title">게임 파일 변경 확인</h2><pre id="game-trial-confirm-text"></pre><p>SRW30을 완전히 종료한 상태에서 진행합니다. 백업을 보존하고 설치 기록은 변경하지 않습니다.</p><div class="actions"><button id="game-trial-cancel">취소</button><button id="game-trial-confirm" class="primary">확인</button></div></dialog>
+<script>
+// A missing import aborts the entire module graph before the close handler exists.
+// Handle only a failed entry load, never a pending edit or a slow bootstrap.
+document.addEventListener('error',function onEntryError(event){
+  const entry=event.target;
+  if(entry?.id!=='studio-entry'||window.__srwDesktopRequestClose)return;
+  document.removeEventListener('error',onEntryError,true);
+  const notice=document.createElement('dialog');
+  const retry=document.createElement('button');
+  notice.textContent='편집 화면을 불러오지 못했습니다. 창을 닫거나 다시 시도해 주세요. ';
+  retry.type='button';
+  retry.textContent='다시 시도';
+  retry.onclick=()=>location.reload();
+  notice.append(retry);
+  notice.oncancel=e=>e.preventDefault();
+  document.body.append(notice);
+  window.__srwDesktopRequestClose=async()=>true;
+  notice.showModal();
+},true);
+</script>
+<script id="studio-entry" type="module" src="/srw30-web-demo/studio/static/editor.js"></script>
+<script type="module" src="/srw30-web-demo/studio/static/bitmap-titles.js"></script>
+<script type="module" src="/srw30-web-demo/studio/static/dialog-windows.mjs"></script><script type="module" src="/srw30-web-demo/studio/static/button-icons.mjs"></script></body></html>

@@ -1,0 +1,4 @@
+.dismissible-notice{position:relative;padding-right:44px!important}
+.dismissible-notice>.notice-close{position:absolute;top:5px;right:5px;min-width:30px;min-height:30px;padding:2px 7px;font:700 22px/1 sans-serif;color:inherit;background:transparent;border:1px solid currentColor;border-radius:3px;cursor:pointer}
+.notice-close:hover,.notice-close:focus-visible,.notice-inline-close:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.notice-inline-close{margin-left:auto;min-width:30px;min-height:30px;padding:2px 7px;color:inherit}

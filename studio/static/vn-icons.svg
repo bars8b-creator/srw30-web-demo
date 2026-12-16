@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9-2 2-2-2v11H6V11l-2 2z" fill="#a7a1fa" stroke="#171854"/><path d="M10 22v-8h5v8M8 8h3v3H8" fill="#fdf6dc" stroke="#262163"/></symbol>
+<symbol id="missions" viewBox="0 0 24 24"><path d="M3 3h4v4H3zm0 7h4v4H3zm0 7h4v4H3z" fill="#bdd5ff" stroke="#272873"/><path d="M10 4h12v3H10zm0 7h12v3H10zm0 7h12v3H10z" fill="#f1f4ff" stroke="#363979"/></symbol>
+<symbol id="editor" viewBox="0 0 24 24"><path d="M3 2h14v20H3z" fill="#fafbff" stroke="#202577"/><path d="M6 6h8M6 10h8M6 14h5" stroke="#484eba" stroke-width="2"/><path d="m9 21 1-5L20 5l3 3-10 11z" fill="#f2c86e" stroke="#624424"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M2 2h18l2 2v18H2z" fill="#bdd7f7" stroke="#252965"/><path d="M5 2h12v7H5z" fill="#fff6df" stroke="#424785"/><path d="M6 13h12v9H6z" fill="#fcfcff" stroke="#373c78"/><path d="M14 3v4" stroke="#b23139" stroke-width="3"/></symbol>
+<symbol id="game" viewBox="0 0 24 24"><path d="M7 6h10l3 3 3 10-3 2-5-5H9l-5 5-3-2L4 9z" fill="#a4a4f3" stroke="#272867"/><path d="M7 9v6M4 12h6" stroke="#242663" stroke-width="2"/><circle cx="17" cy="10" r="1.5" fill="#ffe787"/><circle cx="19" cy="14" r="1.5" fill="#ffc0de"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M12 2 22 6v7c-1 5-5 8-10 10C7 21 3 18 2 13V6z" fill="#ffeac8" stroke="#f5be82"/><path d="M12 7v7m0 3v1" stroke="#982d48" stroke-width="3"/></symbol>
+</defs></svg>

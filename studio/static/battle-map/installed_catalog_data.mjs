@@ -1,0 +1,1 @@
+export const installedCatalog={robots:{},pilots:{}}
