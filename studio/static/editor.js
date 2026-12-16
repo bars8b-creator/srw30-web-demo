@@ -289,6 +289,7 @@ async function api(path,data){
 function bind(id,fn){$(id).addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;try{await fn();}catch(error){notify(error.message,true);}finally{button.disabled=false;if(id==='add-segment')button.disabled=!doc;if(id==='add-dialogue')button.disabled=!doc||!current().segment;if(['save','check','export-story','reset-project'].includes(id))button.disabled=!doc||!!sourceChoice||projectWrites.busy||globalActionBusy;if(['import-story','reopen'].includes(id))button.disabled=projectWrites.busy;if(id.startsWith('game-')||['save-as','reset-project','chart-undo','chart-redo'].includes(id))status();}});}
 function mark(){editRevision++;dirty=true;globalActionError='';if(emergencyJob&&!['QUEUED','WAIT_GAME_EXIT','RUNNING'].includes(emergencyJob.state))emergencyJob=null;status();}
 function status(){
+  missionControls();
   for(const button of document.querySelectorAll('[data-tab]'))button.disabled=globalActionBusy;
   $('mission-protagonist').disabled=globalActionBusy||Boolean(chartWindow);
   syncProtagonistButtons();
@@ -326,7 +327,7 @@ function status(){
 function remember(){if(doc&&['opening','ending'].includes(part))doc.demos[part].editor_state={...selection[part],scroll:$('demo-scroll').scrollTop};}
 function setBattlePanelStyles(active){const enabled=active&&tab==='editor';const battle=enabled&&part==='battle'&&!sourceChoice;document.body.classList.toggle('battle-map-active',battle);$('battle-map-grid-stylesheet').disabled=!battle;$('battle-event-stylesheet').disabled=!(enabled&&part==='events'&&(!sourceChoice||sourceChoice.event_source_only));}
 const pageScroll=new Map();
-function showTab(next){if(globalActionBusy&&next!==tab){notify('현재 작업이 끝난 뒤 화면을 전환하세요.',true);return;}remember();pageScroll.set(tab,{x:window.scrollX,y:window.scrollY});tab=next;for(const id of ['home','missions','editor','campaign'])$(id).hidden=id!==next;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===next));setBattlePanelStyles(next==='editor');status();if(next==='editor'){if(['opening','ending'].includes(part))window.scrollTo(0,0);renderEditor();}else{const point=pageScroll.get(next)??{x:0,y:0};requestAnimationFrame(()=>{if(tab===next)window.scrollTo(point.x,point.y);});}}
+function showTab(next){if(globalActionBusy&&next!==tab){notify('현재 작업이 끝난 뒤 화면을 전환하세요.',true);return;}remember();if(next!=='editor')chartSelection=null;pageScroll.set(tab,{x:window.scrollX,y:window.scrollY});tab=next;for(const id of ['home','missions','editor','campaign'])$(id).hidden=id!==next;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===next));setBattlePanelStyles(next==='editor');status();if(next==='editor'){if(['opening','ending'].includes(part))window.scrollTo(0,0);renderEditor();}else{const point=pageScroll.get(next)??{x:0,y:0};requestAnimationFrame(()=>{if(tab===next)window.scrollTo(point.x,point.y);});}}
 function log(action,row){if(!doc)return;api('/api/ui-log',{action,project_id:doc.project_id,mission_id:doc.mission_id,demo_kind:part,dialogue_id:row?.dialogue_id}).catch(error=>notify('작업 기록 실패: '+error.message,true));}
 function documentSnapshot(value=doc){return {document:value,selection,part,activeCastPosition};}
 function snapshot(value=doc){if(value)documentHistory.push(documentSnapshot(value),value.project_id);}
@@ -931,6 +932,7 @@ function refreshSupportAfterPreview(owner){
   loadedSupportTimer=setTimeout(check,150);
 }
 function loadDocument(value,{refreshSupport=true,source=null}={}){
+  chartSelection=null;
   intermissionHost.documentChanged();battleMapHost?.invalidate();battleEventHost?.suspend();doc=value;$('mission-protagonist').value=doc.story_protagonist??'';
   if(source)updateSourceDiagnostics(source,doc.mission_id,doc.name,{preview:false});
   globalActionError='';dirty=false;documentHistory.reset(doc.project_id);
@@ -947,10 +949,61 @@ document.querySelector('.brand').onclick=event=>{event.preventDefault();showTab(
 bind('start-editing',async()=>{showTab('missions');if(!missionRows.length)await readMissions();});
 bind('refresh-characters',async()=>{if(await reloadDisplayNames({prepare:true}))notify('설치 원본 자료를 다시 확인합니다. 현재 수정본은 유지됩니다.');});
 bind('go-missions',async()=>{showTab('missions');if(!missionRows.length)await readMissions();});
+import {missionReference,restoreReference} from './mission-reference.mjs';
+let chartSelection=null,referenceTicket=0;
+async function fromChart(open,id,pid,data){
+ const ticket=++referenceTicket;
+ const target={id:data?.logical_id??id,context:id,project:pid,edited:data?.edited===true};
+ await open(id,pid);
+ if(ticket!==referenceTicket||tab!=='editor'||doc?.campaign_workspace?.project?.project_id!==pid)return;
+ const generated=doc.source_context?.generated_mission;
+ if(generated?generated.draft_id!==target.id:doc.mission_id!==id)return;
+ chartSelection={...target,context:doc.mission_id,document:doc.project_id};missionControls()
+}
+function missionControls(){
+ const reset=$('reset-this-mission'),restore=$('restore-this-reference'),detail=$('active-reference');
+ if(!reset||!restore||!detail)return;
+ const active=tab==='editor'&&doc&&!sourceChoice;
+ reset.hidden=!active;reset.disabled=globalActionBusy||projectWrites.busy;
+ const selected=active&&chartSelection?.document===doc.project_id?chartSelection:null
+ const stored=active&&doc.editor_state?.mission_reference;
+ const ref=selected?missionReference(doc,selected):stored?missionReference(doc,{...stored,id:stored.mission}):null;
+ restore.hidden=!selected||!ref;detail.hidden=!ref||(!selected&&!ref.restored);
+ if(!ref)return;
+ restore.disabled=reset.disabled||!ref.enabled||ref.restored;
+ detail.textContent=(ref.restored?'갱신 전 참조':ref.enabled?'원작 참조':'복원 이력 없음')+(ref.record?.titles?.[0]?' · '+ref.record.titles[0]:'');
+ detail.title=restore.title=ref.restored?'선택한 미션만 이전 원작 자료를 참조합니다.':ref.enabled?'선택 미션의 원작 참조만 갱신 전으로 되돌립니다.':'현재 미션과 일치하는 이전 참조 자료가 없거나 변경이 없습니다.';
+}
+$('restore-this-reference').onclick=()=>{
+ const info=missionReference(doc,chartSelection);
+ if(!info?.enabled||info.restored||globalActionBusy||projectWrites.busy||tab!=='editor'||chartSelection.document!==doc.project_id)return;
+ if(!confirm('「'+doc.name+'」의 원작 참조만 갱신 전으로 되돌릴까요?\n현재 편집 내용과 다른 미션·분기·순서·게임·세이브는 유지합니다.'))return;
+ const next=restoreReference(doc,chartSelection);snapshot();doc=next;mark();
+ notify('이 미션의 원작 참조를 되돌렸습니다. 작업본을 저장하면 유지됩니다.');
+};
+$('active-reference').onclick=()=>{
+ const stored=doc.editor_state?.mission_reference;const ref=missionReference(doc,chartSelection??(stored&&{...stored,id:stored.mission}));if(!ref?.record)return;
+ const row=ref.record;
+ alert(['원작 참조 · '+ref.pointer.key,(row.titles??[]).join(' / '),(row.contexts??[]).join(' / '),ref.restored?'갱신 전 자료 사용':'현재 자료 사용'].join('\n'))
+};
+$('reset-this-mission').onclick=async()=>{
+ if(!doc||sourceChoice||globalActionBusy||projectWrites.busy||tab!=='editor')return;
+ const owner=doc,rev=editRevision;
+ if(!confirm('「'+owner.name+'」 해당 미션 초기화\n이 작업본의 대사·전투 배치·이벤트를 처음 상태로 되돌립니다. 차트의 설정·연결과 다른 작업본, 게임·세이브는 유지합니다. 저장 전에는 실행 취소할 수 있습니다.'))return;
+ try{
+  requireSettledEventEdits();globalActionBusy=true;status();
+  const next=(await api('/api/mission-editor-baseline',{document:owner})).document;
+  if(owner!==doc||rev!==editRevision||tab!=='editor'||next?.project_id!==owner.project_id||next.mission_id!==owner.mission_id||next.story_protagonist!==owner.story_protagonist)throw Error('현재 문서에 맞는 원본을 다시 확인하세요.');
+  snapshot();battleMapHost?.invalidate();battleEventHost?.suspend();doc=next;
+  for(const k of ['opening','ending'])selection[k]=restoreSelection(doc.demos[k]);
+  part='opening';mark();renderEditor();notify('선택한 미션 작업본을 초기화했습니다. 아직 저장하지 않았습니다.');
+ }catch(e){notify(e.message,true)}finally{globalActionBusy=false;status()}
+};
+
 const campaignHost=mountCampaignHost({request:api,show:showTab,hero:()=>chartWindow?.hero??$('mission-protagonist').value,
   windowTarget:chartWindow,onDetachError:error=>notify(error.message,true),
   onMissingHero:message=>{$('campaign-hero-guidance').textContent=message;const dialog=$('campaign-hero-dialog');if(!dialog.open)dialog.showModal();},
-  onApplied:(pid,revision)=>{intermissionHost.canonicalChanged(pid,revision);missionProgression.applied(pid,revision);},onOpenMission:(id,pid)=>openMission(id,pid).catch(error=>notify(error.message,true)),onOpenGenerated:(id,pid)=>openGeneratedStory(id,pid).catch(error=>notify(error.message,true)),
+  onApplied:(pid,revision)=>{intermissionHost.canonicalChanged(pid,revision);missionProgression.applied(pid,revision);},onOpenMission:(id,pid,data)=>fromChart(openMission,id,pid,data).catch(error=>notify(error.message,true)),onOpenGenerated:(id,pid,data)=>fromChart(openGeneratedStory,id,pid,data).catch(error=>notify(error.message,true)),
   preferred:()=>boot?.campaign?.project_id,onStatus:data=>{reportChartWindowState(data);campaignStatus=data;status();if(tab==='campaign'&&data)$('dirty-indicator').textContent=`${data.name==='화면 시안 전용'?'시나리오 차트':data.name} · ${data.saving?'차트 처리 중':data.draft_pending?'차트 적용 대기':'차트 적용됨'} · 개정 ${data.revision}`;}});
 const missionProgression=mountMissionProgression({panel:$('mission-progression'),getDocument:()=>sourceChoice?null:doc,request:api,onChanged:()=>{mark();refreshGameSupport();},onChart:()=>campaignHost.open()});
 window.addEventListener('message',event=>{const change=acceptIntermissionCommit(event,intermissionHost.frame(),location.origin);if(change){intermissionHost.canonicalChanged(change.projectId,change.revision);missionProgression.applied(change.projectId,change.revision);campaignHost.canonicalChanged(change.projectId,change.revision);}});

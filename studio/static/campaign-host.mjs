@@ -108,8 +108,8 @@ export function mountCampaignHost({request,show,hero,preferred,onStatus,onMissin
       return;
     }
     if(frame&&event.origin===location.origin&&event.source===frame.contentWindow&&data.project_id===current&&!detached){
-      if(data.kind==='campaign-open-mission'&&typeof data.mission_id==='string'){onOpenMission?.(data.mission_id,current);return;}
-      if(data.kind==='campaign-open-generated-story'&&typeof data.mission_id==='string'&&/^draft_[0-9a-f]{32}$/.test(data.mission_id)){onOpenGenerated?.(data.mission_id,current);return;}
+      if(data.kind==='campaign-open-mission'&&typeof data.mission_id==='string'){onOpenMission?.(data.mission_id,current,data);return;}
+      if(data.kind==='campaign-open-generated-story'&&typeof data.mission_id==='string'&&/^draft_[0-9a-f]{32}$/.test(data.mission_id)){onOpenGenerated?.(data.mission_id,current,data);return;}
       if(data.kind==='campaign-applied'&&Number.isSafeInteger(data.revision)){onApplied?.(current,data.revision);return;}
     }
     if(!frame||event.origin!==location.origin||event.source!==frame.contentWindow||data?.kind!=='campaign-status')return;

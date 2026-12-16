@@ -6,12 +6,45 @@ const catalog={characters,expressions:[],assets:[],icons:[]}
 const key='srw38-port-1:',get=(k,f)=>{try{return JSON.parse(localStorage.getItem(key+k))??f}catch{return f}},put=(k,v)=>localStorage.setItem(key+k,JSON.stringify(v))
 const project=h=>({project_id:'web-'+h,story_protagonist:h,name:(h==='male'?'엣지':'아즈')+' · 검수 차트',revision:1,source_sha256:token,undo:[],redo:[]})
 const meta=m=>({id:m.mission_id,mission_id:m.mission_id,title:m.title,category:m.category_code,prerequisites:{mission_ids:[],mode:"all",all:[],any:[],none:[]},conditions:[],criteria:[],series:['검수 시리즈'],mission_type:m.category_code})
-function chart(h=hero){
-const nodes=missions.map((m,i)=>({...meta(m),label:m.title,contexts:[m.mission_id],logical_id:m.mission_id,timeline_stage:i+1,number:i+1,parents:[],children:[],series_names:['검수 시리즈']}))
-nodes.slice(1).forEach((n,i)=>n.prerequisites.mission_ids=[nodes[i].id]);let state={layout:{},junctions:{},missions:Object.fromEntries(nodes.map(n=>[n.id,{...n}])),edges:[],removed:[],added:{}}
-const p={...project(h),state}
+const freshId='draft_'+'1'.repeat(32),copyId='draft_'+'2'.repeat(32)
+function attachment(h){
+ const p=chart(h).project
+ const make=old=>({story_protagonist:h,source:{missions:Object.fromEntries(missions.map((m,i)=>[m.mission_id,{titles:[old&&i===0?'항구의 옛 약속':m.title],contexts:[m.mission_id]}]))}})
+ const old='b'.repeat(64)
+ return {project:p,sources:{[token]:make(false),[old]:make(true)},source_updates:{sample:{project:{...p,source_update:null,source_sha256:old},source_sha256:old}}}
+}
+function chart(h=hero,reset=false){
+const rows=missions.map(m=>({...m}))
+const created={}
+if(!reset){
+ created[freshId]={title:'첫 출격',category:'key',independent:{action:'sample',turn:2},native_id:'web-new'}
+ created[copyId]={title:'항구의 수색',category:'key',template_id:'demo01',native_id:'web-copy'}
+ rows.splice(1,0,...Object.entries(created).map(([mission_id,c])=>({mission_id,title:c.title,category_code:c.category})))
+}
+const nodes=rows.map((m,i)=>({...meta(m),condition_counts:[0,0],created:!!created[m.mission_id],label:m.title,contexts:m.mission_id===freshId?[]:[m.mission_id],logical_id:m.mission_id,timeline_stage:i+1,number:i+1,parents:[],children:[],series_names:['검수 시리즈']}))
+nodes.slice(1).forEach((n,i)=>n.prerequisites.mission_ids=[nodes[i].id])
+const state={layout:{},junctions:{},missions:{},authoring:{created,removed:[],needs_connection:[]}}
+if(!reset){nodes[0].title='항구의 약속 · 수정본';nodes[0].edited=true;nodes[3].edited=true;nodes[3].title='구조 요청';state.missions.demo02={metadata:{title:'구조 요청'}};state.missions.demo01={metadata:{title:nodes[0].title}}}
+const p={...project(h),source_update:{update_id:'sample'},state}
+
+
+
 const data={project:p,nodes,edited_edges:nodes.slice(1).map((m,i)=>({source:nodes[i].id,target:m.id,mode:'all'})),timeline_edges:[],removed_nodes:[],coverage:{logical_missions:nodes.length,unlinked_contexts:0},unlinked_contexts:[],anchors:{initial:nodes[0].id,terminal:nodes.at(-1).id},edges:[],links:[],series_pending:false}
-return get('chart'+h,data)}
+if(reset)return data
+const saved=get('chart'+h,null)
+if(!saved)return data
+if(!saved.project.state.authoring){
+ // Older browser fixtures kept every baseline row under missions.
+ const legacy=saved.project.state
+ legacy.authoring={created:{},removed:[],needs_connection:[]}
+ for(const n of saved.nodes){
+  n.condition_counts??=[0,0]
+  const original=missions.find(m=>m.mission_id===n.id)
+  if(!original){legacy.authoring.created[n.id]={title:n.title,category:n.category};n.created=true}
+  if(original&&original.title===n.title&&original.category_code===n.category&&!n.edited)delete legacy.missions[n.id]
+ }
+}
+return saved}
 window.webChart=()=>chart()
 window.webIntermission=()=>({...project(hero),mission_id:mid,protagonist:hero})
 const tables=['start','finish']
@@ -68,21 +101,46 @@ const a=o.kind==='undo'?undo:redo,b=a===undo?redo:undo;if(!a.length)break;b.push
 if(temp)undo.push(structuredClone(v))
 switch(o.kind){
 case 'move_node':s.layout[t]={x:o.x,y:o.y};break
-case 'set_metadata':{const values=o.values||{};put('meta'+p.project_id+t,values);if(n){n.title=values.title||missions.find(m=>m.mission_id===t)?.title||n.title;n.category=values.category||n.category;s.missions[t]={...n}}break}
-case 'create_mission':{const id='web'+Date.now(),row={...structuredClone(v.nodes[0]),title:o.title,label:o.title,category:o.category,mission_id:id,id,logical_id:id,contexts:[id],timeline_stage:v.nodes.length+1,prerequisites:{mission_ids:[],mode:'all'}};v.nodes.push(row);s.missions[id]=row;break}
+case 'set_metadata':{const values=o.values||{},src=s.authoring.created[t]||missions.find(m=>m.mission_id===t)
+ if(n){const meta={...s.missions[t]?.metadata,...values}
+ n.title=meta.title||src?.title||n.title;n.category=meta.category||src?.category_code||src?.category||n.category
+ const row=s.missions[t]??={};delete row.metadata
+ if(n.title!==src?.title||n.category!==(src?.category_code??src?.category)||meta.location)row.metadata=meta
+ n.edited=!!Object.keys(row).length}
+ break}
+case 'restore_original':{
+ const original=chart(h,true);Object.assign(v,original,{project:p,chart_draft:v.chart_draft});p.state=original.project.state;break}
+case 'reset_selected_mission':{
+ if(!n)throw Error('미션을 선택하세요.')
+ const row=s.authoring?.created?.[t],before=s.missions[t]?.prerequisites
+ if(row&&!row.template_id)s.authoring.created[t]={title:row.title,category:row.category,pending_delete:true}
+ delete s.missions[t];if(before)s.missions[t]={prerequisites:before}
+ n.title=row?.title||missions.find(x=>x.mission_id===t)?.title||n.title;n.category=row?.category||missions.find(x=>x.mission_id===t)?.category_code||n.category;n.edited=!!before
+ break}
+case 'create_mission':{const id='draft_'+crypto.randomUUID().replaceAll('-',''),row={...structuredClone(v.nodes[0]),title:o.title,label:o.title,edited:false,created:true,category:o.category,mission_id:id,id,logical_id:id,contexts:o.template_id?[id]:[],timeline_stage:v.nodes.length+1,prerequisites:{mission_ids:[],mode:'all'}};v.nodes.push(row);s.authoring.created[id]={title:o.title,category:o.category,...(o.template_id?{template_id:o.template_id}:{independent:o.independent||{turn:1}})};break}
 case 'remove_mission':v.nodes=v.nodes.filter(x=>x.id!==t);delete s.missions[t];v.edited_edges=v.edited_edges.filter(e=>e.source!==t&&e.target!==t);break
-case 'connect':case 'disconnect':{const row=s.missions[o.target];if(!row||!s.missions[o.source])throw Error('대상 미션을 선택하세요.');const ids=row.prerequisites.mission_ids.filter(i=>i!==o.source);if(o.kind==='connect')ids.push(o.source);row.prerequisites.mission_ids=ids;v.edited_edges=v.edited_edges.filter(e=>e.target!==o.target||e.source!==o.source);if(o.kind==='connect')v.edited_edges.push({source:o.source,target:o.target,mode:o.mode||'all'});break}
+case 'connect':case 'disconnect':{const row=s.missions[o.target]??={prerequisites:{mode:'all',mission_ids:[]}};if(!v.nodes.some(x=>x.id===o.source))throw Error('대상 미션을 선택하세요.');const ids=row.prerequisites.mission_ids.filter(i=>i!==o.source);if(o.kind==='connect')ids.push(o.source);row.prerequisites.mission_ids=ids;v.edited_edges=v.edited_edges.filter(e=>e.target!==o.target||e.source!==o.source);if(o.kind==='connect')v.edited_edges.push({source:o.source,target:o.target,mode:o.mode||'all'});break}
 default:throw Error('이 편집은 Windows에서 확인하세요.')}
-if(temp){v.chart_draft={id:cache,base_revision:p.revision,revision:(v.chart_draft?.revision||0)+1};p.undo=[1];p.redo=[];put('undo'+h,undo.slice(-10));put('redo'+h,[]);put(cache,v)}else{p.revision++;put('chart'+h,v)}
+if(temp){v.chart_draft={pending:true,id:cache,base_revision:p.revision,revision:(v.chart_draft?.revision||0)+1};p.undo=[1];p.redo=[];put('undo'+h,undo.slice(-10));put('redo'+h,[]);put(cache,v)}else{p.revision++;put('chart'+h,v)}
 return v}
 case '/api/campaign/draft-load':return get('draft'+h,chart(h))
 case '/api/campaign/chart-apply':case '/api/campaign/draft-discard':{const v=path.endsWith('discard')?chart(h):get('draft'+h,chart(h));if(v.chart_draft)v.project.revision++;v.chart_draft=null;v.project.undo=[];v.project.redo=[];put('chart'+h,v);put('draft'+h,null);put('undo'+h,[]);put('redo'+h,[]);return v}
 case '/api/campaign/view':return chart(h)
 case '/api/campaign/resolve-context':return {missions:[m],mission_id:id,project_id:d.project_id,context:{mission_id:id}}
-case '/api/campaign/attach-story':return {document:{...d.document,campaign_project_id:d.project_id,campaign_workspace:{project:chart(h).project}}}
-case '/api/campaign/intermission':return {...meta(m),project_id:d.project_id,protagonist:h,original:{titles:[m.title],category:m.category_code},revision:chart(h).project.revision,metadata:get('meta'+d.project_id+id,{}),native_title:{title:m.title,status:'resolved'},title_binding_sha256:token,native_location:{},location_catalog:{points:[],areas:[],regions:[]},missions:missions.map(meta)}
+case '/api/campaign/attach-story':return {document:{...d.document,campaign_project_id:d.project_id,campaign_workspace:attachment(h)}}
+case '/api/campaign/open-generated-story':{
+ const row=chart(h).project.state.authoring?.created?.[id];if(!row?.template_id)break
+ const v=doc({mission_id:id,name:row.title,story_protagonist:h});v.campaign_workspace=attachment(h);v.source_context.generated_mission={draft_id:id,template_id:row.template_id,template_context:row.template_id}
+ return {document:v,projects:get('list',[]),support:{supported:false}}}
+case '/api/mission-editor-baseline':{const v=d.document;return {document:{...v,battle_workspace:undefined,demos:{opening:demo('opening'),ending:demo('ending')}}}}
+case '/api/campaign/copy-points':return {points:[]}
+case '/api/campaign/criteria-catalog':return {missions:missions.map(meta),groups:[],conditions:[],robots:[],pilots:[],categories:[]}
+case '/api/campaign/story-progress':{const project=d.document?.campaign_workspace?.project;return {status:'BOUND',project_id:project?.project_id,revision:project?.revision,missions:[{junctions:[],prerequisites:null}],titles:{}}}
+case '/api/ui-log':return {}
+
+case '/api/campaign/intermission':return {...meta(m),project_id:d.project_id,protagonist:h,original:{titles:[m.title],category:m.category_code},revision:chart(h).project.revision,metadata:chart(h).project.state.missions[id]?.metadata??{},native_title:{title:m.title,status:'resolved'},title_binding_sha256:token,native_location:{},location_catalog:{points:[],areas:[],regions:[]},missions:missions.map(meta)}
 case '/api/campaign/roster':return {...meta(m),original:{titles:[m.title],category:m.category_code},native_title:{status:'resolved',title:m.title},title_binding_sha256:token,metadata:{},protagonist:h,location_catalog:{points:[],regions:[],areas:[]},pool:robots.map((name,i)=>({name,id:'rid_WEB'+i,series:'예시 작품',addition_supported:true})),baseline:[],mission_id:id,revision:1,available:[],units:[],robots:[],pilots:[],roster:[],candidates:[],added:[],removed:[]}
-case '/api/game-support':case '/api/campaign/game-apply-support':return {supported:false,reason:'웹 검수 전용'};case '/api/campaign/game-status':case '/api/game-status':return {status:'UNAVAILABLE',state:'UNAVAILABLE',message:'웹 검수 · 게임 연결 없음'}
+case '/api/campaign/generated-story-support':case '/api/game-support':case '/api/campaign/game-apply-support':return {supported:false,reason:'웹 검수 전용'};case '/api/campaign/game-status':case '/api/game-status':return {status:'UNAVAILABLE',state:'UNAVAILABLE',message:'웹 검수 · 게임 연결 없음'}
 case '/api/resource-status':case '/api/resources/status':case '/api/resource-preparation':return {state:'READY',status:'READY',ready:true}
 case '/api/reference-names':return {schema:'SRWStudio.InfinityNames/1',robots:{},pilots:{},variants:{}}
 case '/api/emergency-reset-status':case '/api/log':return {}
