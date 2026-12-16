@@ -154,3 +154,5 @@ button[data-chart-art]:disabled{filter:grayscale(1);opacity:.65}
 .embedded #embedded-tools:empty{display:none!important}
 #chart-panel #authoring-tools #refresh-check{margin-left:auto}
 @media(max-width:1050px){#chart-panel .chart-view-controls button img{height:26px;width:auto}}
+
+#new-mission-dialog{width:520px;max-height:92vh;overflow:auto;padding:16px 20px}#new-mission-dialog h2{margin:0 0 10px}#new-mission-dialog p{margin:6px 0;line-height:1.45}#new-mission-dialog .creation-scope{border:1px solid #a48f61;padding:6px 10px;margin:8px 0}#new-mission-dialog .creation-scope label{display:inline-flex;flex-direction:row;align-items:center;margin:4px 12px 4px 0;font-weight:bold;cursor:pointer}#new-mission-dialog .creation-scope input{width:17px;height:17px;margin:0;accent-color:#9d2345}#new-mission-dialog .creation-scope label:has(:disabled){opacity:.56;cursor:default}#new-mission-dialog label{margin:8px 0;gap:4px}#new-mission-dialog #creation-scope-note{font-size:12px}#new-mission-dialog #new-mission-error{color:#982037}#new-mission-dialog>div:last-child{display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:-16px;padding:9px 0;background:#eee6d5}

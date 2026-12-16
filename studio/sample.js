@@ -19,7 +19,7 @@ function chart(h=hero,reset=false){
 const rows=missions.map(m=>({...m}))
 const created={}
 if(!reset){
- created[freshId]={title:'첫 출격',category:'key',independent:{action:'sample',turn:2},native_id:'web-new'}
+ created[freshId]={title:'첫 출격',category:'key',hero_scope:h}
  created[copyId]={title:'항구의 수색',category:'key',template_id:'demo01',native_id:'web-copy'}
  rows.splice(1,0,...Object.entries(created).map(([mission_id,c])=>({mission_id,title:c.title,category_code:c.category})))
 }
@@ -123,11 +123,21 @@ case 'restore_original':{
 case 'reset_selected_mission':{
  if(!n)throw Error('미션을 선택하세요.')
  const row=s.authoring?.created?.[t],before=s.missions[t]?.prerequisites
- if(row&&!row.template_id)s.authoring.created[t]={title:row.title,category:row.category,pending_delete:true}
+ if(row&&!row.template_id)s.authoring.created[t]={title:row.title,category:row.category,pending_delete:true,...(row.hero_scope?{hero_scope:row.hero_scope}:{})}
  delete s.missions[t];if(before)s.missions[t]={prerequisites:before}
  n.title=row?.title||missions.find(x=>x.mission_id===t)?.title||n.title;n.category=row?.category||missions.find(x=>x.mission_id===t)?.category_code||n.category;n.edited=!!before
  break}
-case 'create_mission':{const id='draft_'+crypto.randomUUID().replaceAll('-',''),row={...structuredClone(v.nodes[0]),title:o.title,label:o.title,edited:false,created:true,category:o.category,mission_id:id,id,logical_id:id,contexts:o.template_id?[id]:[],timeline_stage:v.nodes.length+1,prerequisites:{mission_ids:[],mode:'all'}};v.nodes.push(row);s.authoring.created[id]={title:o.title,category:o.category,...(o.template_id?{template_id:o.template_id}:{independent:o.independent||{turn:1}})};break}
+case 'create_mission':{
+ if(![h,'common'].includes(o.hero_scope)||!o.title.trim())throw Error('미션 제목과 현재 주인공 범위를 확인하세요.')
+ const parent=v.nodes.find(n=>n.id===o.predecessor_id);if(!parent)throw Error('선행 미션을 다시 선택하세요.')
+ const id='draft_'+crypto.randomUUID().replaceAll('-',''),row={...structuredClone(v.nodes[0]),title:o.title,label:o.title,edited:false,created:true,category:o.category,mission_id:id,id,logical_id:id,contexts:o.template_id?[id]:[],group:null,locked:false,role:null,parents:[parent.id],children:[],timeline_stage:parent.timeline_stage+1,prerequisites:{mission_ids:[parent.id],mode:'all'}};
+ v.nodes.push(row);s.authoring.created[id]={title:o.title,category:o.category,hero_scope:o.hero_scope,...(o.template_id?{template_id:o.template_id}:{}),...(o.copy_point_id?{copy_point_id:o.copy_point_id}:{})};
+ s.missions[id]={prerequisites:structuredClone(row.prerequisites)};v.edited_edges.push({source:parent.id,target:id,mode:'all'});v.coverage.logical_missions=v.nodes.length;break}
+case 'set_mission_template':{
+ const created=s.authoring.created[t];if(!created||!n||!missions.some(m=>m.mission_id===o.template_id))throw Error('바탕 미션을 선택하세요.')
+ created.template_id=o.template_id;delete created.pending_delete;delete created.copy_point_id;
+ if(o.copy_point_id)created.copy_point_id=o.copy_point_id;
+ n.contexts=[t];break}
 case 'remove_mission':v.nodes=v.nodes.filter(x=>x.id!==t);delete s.missions[t];v.edited_edges=v.edited_edges.filter(e=>e.source!==t&&e.target!==t);break
 case 'connect':case 'disconnect':{const row=s.missions[o.target]??={prerequisites:{mode:'all',mission_ids:[]}};if(!v.nodes.some(x=>x.id===o.source))throw Error('대상 미션을 선택하세요.');const ids=row.prerequisites.mission_ids.filter(i=>i!==o.source);if(o.kind==='connect')ids.push(o.source);row.prerequisites.mission_ids=ids;v.edited_edges=v.edited_edges.filter(e=>e.target!==o.target||e.source!==o.source);if(o.kind==='connect')v.edited_edges.push({source:o.source,target:o.target,mode:o.mode||'all'});break}
 default:throw Error('이 편집은 Windows에서 확인하세요.')}

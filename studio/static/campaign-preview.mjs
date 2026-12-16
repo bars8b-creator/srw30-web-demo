@@ -100,7 +100,7 @@ import {mountMissionDialogs,withRosterEdit} from './campaign-workspace.mjs';
 import {mountMissionConditions} from './campaign-mission-conditions.mjs';
 import {preserveNativeConditions} from './campaign-lifecycle-edits.mjs';
 import {progressionEdgeBinding,progressionSummary} from './campaign-progression-contract.mjs';
-import {mountCopyPoints} from './campaign-copy-points.mjs';
+
 
 import {renderClosableMessage,mountDismissibleNotices} from './notice_actions.mjs';
 mountDismissibleNotices(document);
@@ -109,6 +109,7 @@ let releaseView=null,workspaceDialogs=null,junctionEditor=null,missionConditions
 let gameStatus=null,gameStatusRequest=0,gameLaunching=false;
 let gameApplySupport=null,gameApplySupportRequest=0;
 let gameSavePicker=null;
+const heroScopeNames={male:'엣지 전용',female:'아즈 전용',common:'공통 미션'};
 let boot=window.campaignBoot,project=boot.project,selected=null,busy=false,plan=null,criteriaGeneration=0;
 let seriesRequest=null,chartSeries=null;
 // Presentation only: never introduce extra graph nodes, edges or persisted layout values.
@@ -520,7 +521,7 @@ async function edit(operation){
     if(boot!==sourceView||project.project_id!==sourceProjectId)throw Error('차트 문서가 바뀌어 이전 저장 응답을 화면에 반영하지 않았습니다.');
     const next=rosterEdit?withRosterEdit(sourceView,response,operation.mission_id):response;
     if(['connect','disconnect','disconnect_original','insert_between','remove_mission'].includes(operation.kind))mergeRuleChanges(project,next.project);acceptSubmittedForm(operation,submitted);acceptChartView(next,operation.kind!=='move_junction',rosterEdit);
-    if(['create_mission','restore_removed_mission'].includes(operation.kind)){const added=boot.nodes.find(n=>!known.has(n.id));if(added)select(displayId(added.id),true);}
+    if(['create_mission','restore_removed_mission'].includes(operation.kind)){const added=boot.nodes.find(n=>!known.has(n.id));if(added){if(operation.kind==='create_mission'){$('search').value='';for(const type of document.querySelectorAll('[data-chart-type]'))if(type.dataset.chartType===missionTypeCode(added.category))type.checked=true;}select(displayId(added.id),true);}}
     if(operation.kind==='connect')select(displayId(operation.target));
     const addedJunction=Object.keys(project.state.junctions??{}).find(id=>!knownGates.has(id));if(addedJunction)selectJunction(addedJunction);
     const roster_context=rosterEdit?{project_id:sourceProjectId,next_project_id:next.project?.project_id,mission_id:operation.mission_id,from_draft_id:d?.id??null,to_draft_id:next.chart_draft?.id??null}:undefined;
@@ -569,7 +570,7 @@ function draw(){
   $('links').insertAdjacentHTML('beforeend',pathForkLayout(viewData(),coords,visible).map(pathForkMarkup).join(''));
   const endingGate=endingGateLayout(data,coords,visible);if(endingGate)$('links').insertAdjacentHTML('beforeend',endingGateMarkup(endingGate));
   drawStageGuides(stages,plotted);
-  $('cards').innerHTML=screen.map(({n,i,y,count})=>{const badge=missionBadge(project,n),displayTitle=cardTitle(n,badge),pending=badge==='삭제대상',p=coords[n.id],detail=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':''):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':'';const kind=count>1?'분할 미션('+(i+1)+'/'+count+')':n.group?'▣ 묶음 미션':'◇ 단일 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected&&(count===1||currentPart(n)===partsOf(n)[i])?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" data-index="${i}" data-part="${esc(partsOf(n)[i]??n.contexts?.[0])}" role="button" tabindex="0" aria-label="${esc(displayTitle)} ${kind} ${badge} 선택" transform="translate(${p.x} ${y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="'+(partsOf(n).length&&n.series_titles?.length>1?-19:-30)+'">'+kind+'</tspan>':kind}</text>${chartHeading(n,displayTitle)}${workChips(n,{top:12})}${groupControl(n,i)}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(66 -64)')+'"><image x="'+(pending?-46:-27)+'" y="-12" width="'+(pending?92:54)+'" height="24" href="'+tagImage(badge)+'" role="img" aria-label="'+badge+'"/></g>':''}<text x="0" y="${cardHeight(n)-81}" text-anchor="middle" class="minor">${[detail,n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(displayTitle+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
+  $('cards').innerHTML=screen.map(({n,i,y,count})=>{const badge=missionBadge(project,n),displayTitle=cardTitle(n,badge),pending=badge==='삭제대상',p=coords[n.id],detail=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':heroScopeNames[project.state.authoring?.created?.[n.logical_id??n.id]?.hero_scope]??''):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':'';const kind=count>1?'분할 미션('+(i+1)+'/'+count+')':n.group?'▣ 묶음 미션':'◇ 단일 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected&&(count===1||currentPart(n)===partsOf(n)[i])?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" data-index="${i}" data-part="${esc(partsOf(n)[i]??n.contexts?.[0])}" role="button" tabindex="0" aria-label="${esc(displayTitle)} ${kind} ${badge} 선택" transform="translate(${p.x} ${y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="'+(partsOf(n).length&&n.series_titles?.length>1?-19:-30)+'">'+kind+'</tspan>':kind}</text>${chartHeading(n,displayTitle)}${workChips(n,{top:12})}${groupControl(n,i)}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(66 -64)')+'"><image x="'+(pending?-46:-27)+'" y="-12" width="'+(pending?92:54)+'" height="24" href="'+tagImage(badge)+'" role="img" aria-label="'+badge+'"/></g>':''}<text x="0" y="${cardHeight(n)-85}" text-anchor="middle" class="minor">${[detail,n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(displayTitle+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
   $('chart-note').textContent='X: 진행 단계 · Y: 같은 단계의 선택지. 빈 공간을 끌어 차트를 이동할 수 있습니다.';
   $('scope-summary').textContent=`미션 ${data.coverage.logical_missions}개${data.nodes.length>data.coverage.logical_missions?' · 경로별 표시 '+data.nodes.length+'개':''} · 화면 ${screen.length}개`;$('unlinked-toggle').hidden=true;$('unlinked-list').hidden=true;
   $('coverage').textContent=`미션 ${boot.coverage.logical_missions}개`;
@@ -642,7 +643,8 @@ function junctionProperties(){
 }
 function properties(){$('toggle-settings').disabled=busy||!node(selected);workspaceDialogs?.renderTemplateEditor?.();if(!boot.chart_recovery&&typeof missionConditions!=='undefined')missionConditions?.sync();if(typeof selectedJunction!=='undefined'&&selectedJunction&&viewData().project.state.junctions?.[selectedJunction]){junctionProperties();return;}$('junction-settings').hidden=true;const n=node(selected);$('mission-settings').hidden=!n;$('selection-empty').hidden=!!n;$('selection-heading-label').textContent=n?'선택한 미션':'미션을 선택하세요';if(!n){$('properties').innerHTML='';return;}
   const rule=viewData().project.state.missions[logical(selected)]?.prerequisites;
-  $('properties').innerHTML=`<h3>${esc(n.title)}</h3><span class="pill">${missionTypeLabel(n.category)}</span>${n.category_detail?`<span class="pill">${esc(n.category_detail)}</span>`:''}<span class="pill">${n.group?'묶음 미션':'단일 미션'}</span>${n.locked?'<span class="pill">이동 잠금</span>':''}${n.role==='FIRST'?'<span class="pill">1화 고정</span>':n.role==='LAST'&&!endingUnverified()?'<span class="pill">진엔딩 마지막화 고정</span>':''}<p class="small">원본 공개 조건 ${n.condition_counts[0]}개 · 폐쇄 조건 ${n.condition_counts[1]}개</p><button id="open-mission">미션편집</button><button id="open-intermission">이 미션 인터미션</button>`;
+  const scopeLabel=heroScopeNames[project.state.authoring?.created?.[n.logical_id??n.id]?.hero_scope];
+  $('properties').innerHTML=`<h3>${esc(n.title)}</h3>${scopeLabel?'<span class="pill">'+scopeLabel+'</span>':''}<span class="pill">${missionTypeLabel(n.category)}</span>${n.category_detail?`<span class="pill">${esc(n.category_detail)}</span>`:''}<span class="pill">${n.group?'묶음 미션':'단일 미션'}</span>${n.locked?'<span class="pill">이동 잠금</span>':''}${n.role==='FIRST'?'<span class="pill">1화 고정</span>':n.role==='LAST'&&!endingUnverified()?'<span class="pill">진엔딩 마지막화 고정</span>':''}<p class="small">원본 공개 조건 ${n.condition_counts[0]}개 · 폐쇄 조건 ${n.condition_counts[1]}개</p><button id="open-mission">미션편집</button><button id="open-intermission">이 미션 인터미션</button>`;
   if(n.timing){const note=document.createElement('p');note.className='small';note.textContent=n.timing.initial_count===0?'원본 조건: 공개 즉시 긴급 선택 대상입니다.':`원본 조건: 공개 후 다른 대상 미션 ${n.timing.initial_count}회 완료 시 긴급 선택 대상으로 전환됩니다. 그 전에 먼저 선택할 수 있으며, 함내 미션 완료는 횟수에서 제외됩니다.`;$('properties').prepend(note);}
   const ending=viewData().timeline_ending;
   if(ending&&n.timeline_ending_role){const note=document.createElement('p');note.className='small';const index=ending.chain.indexOf(n.id);note.textContent=n.timeline_ending_role==='prelude'?'진엔딩 진입에 필요한 사전 완료 조건입니다. 이 카드의 발생 시기는 별도 원본 조건에 따릅니다.':index===0?'진입 조건: 본편 엔딩 중 하나와 열린 문을 모두 완료.':index>0?`${label(ending.chain[index-1])} 클리어 후 이어집니다.`:'선택한 칼레움 경로에 이어지는 본편 엔딩입니다.';$('properties').prepend(note);}
@@ -817,43 +819,59 @@ mountChartArt();
 mountChartToolbar($('chart-toolbar-toggle'),['chart-toolbar-actions','chart-toolbar-content','release-toolbar-content','release-search-container'].map(id=>$(id)),document);$('chart-panel').append($('scope-summary'));document.querySelector('main aside').append($('removed-tray'));
 $('toggle-settings').onclick=openMissionSettings;$('authoring-tools').querySelector('.authoring-group').append($('toggle-settings'));
 $('close-settings').onclick=()=>$('mission-settings-dialog').close();
-const creationCopyPoints=mountCopyPoints({region:$('creation-copy-region'),point:$('creation-copy-point'),
-  note:$('creation-copy-point-note'),api,context:()=>[project.project_id,project.revision]});
-$('new-mission-dialog').addEventListener('close',()=>{void creationCopyPoints.reset(false);});
-function syncCreationMode(){
-  $('creation-ominato').checked=false;
-  const independent=Boolean($('creation-type').value);
-  void creationCopyPoints.reset(!independent);
-  $('creation-independent').hidden=!independent;
-  $('creation-copy').hidden=independent;
-  $('creation-query-label').textContent=independent?'선행 미션 검색':'바탕 미션 검색';
-  $('creation-select-label').textContent=independent?'선행 미션 선택':'바탕 미션 선택하기';
-  $('create-mission-confirm').textContent=independent?'독립 전투 만들기':'사본으로 만들기';
-  const category=$('new-mission-category');
-  showMissionOptionLabels(category);
-  for(const option of category.options)option.disabled=independent&&!['key','side'].includes(option.value);
-  if(category.selectedOptions[0]?.disabled)category.value='side';
-  $('new-mission-error').textContent='';
+function setCreationScope(scope){
+  const hero=project.story_protagonist;
+  for(const key of Object.keys(heroScopeNames)){
+    const input=$('scope-'+key);
+    input.disabled=key!=='common'&&key!==hero;
+    input.checked=key===scope;
+  }
+  $('creation-scope-note').textContent=scope==='common'
+    ?'공통 미션은 두 주인공이 대상입니다. 현재 차트에만 저장되며 다른 차트에는 별도로 등록하세요.'
+    :'다른 주인공 전용 미션은 미션 선택에서 주인공을 바꿔 만드세요.';
 }
-$('creation-type').onchange=()=>{syncCreationMode();workspaceDialogs.openTemplatePicker()};
+for(const key of Object.keys(heroScopeNames))$('scope-'+key).onchange=()=>setCreationScope(key);
+function creationParents(chosen=''){
+  const query=$('new-template-query').value.trim().toLowerCase(),seen=new Set();
+  const options=['<option value="">선행 미션 선택</option>'];
+  for(const n of boot.nodes){
+    const id=n.logical_id??n.id;
+    if(!id||seen.has(id)||project.state.authoring?.created?.[id]?.pending_delete)continue;
+    const title=n.title+' ('+missionTypeLabel(n.category)+')';
+    if(query&&!title.toLowerCase().includes(query)&&!id.toLowerCase().includes(query))continue;
+    seen.add(id);options.push('<option value="'+esc(id)+'">'+esc(title)+'</option>');
+  }
+  $('new-template-select').innerHTML=options.join('');
+  $('new-template-select').value=seen.has(chosen)?chosen:'';
+}
+$('new-mission-dialog').addEventListener('input',()=>{$('new-mission-error').textContent='';});
+$('new-template-query').oninput=()=>creationParents($('new-template-select').value);
 $('create-mission').onclick=()=>{
-  $('creation-type').value='';
-  $('creation-ominato-settings').hidden=hasIndependentMission();
-  syncCreationMode();workspaceDialogs.openTemplatePicker();$('new-mission-dialog').showModal();$('new-mission-title').focus();$('new-mission-title').select()
+  setCreationScope(project.story_protagonist);
+  $('new-mission-error').textContent='';
+  $('new-template-query').value='';
+  creationParents(selected?logical(selected):'');
+  showMissionOptionLabels($('new-mission-category'));
+  $('new-mission-dialog').showModal();$('new-mission-title').focus();$('new-mission-title').select();
 };
 $('cancel-create-mission').onclick=()=>$('new-mission-dialog').close();
 $('create-mission-confirm').onclick=async()=>{
-  const id=workspaceDialogs.templateValue(),action=$('creation-type').value,turn=$('creation-turn').valueAsNumber;
-  if(!id){$('new-mission-error').textContent=action?'선행 미션을 선택하세요.':'기본 미션을 선택하세요.';return;}
-  if(action&&(!Number.isInteger(turn)||turn<1||turn>9999)){$('new-mission-error').textContent='아군 턴을 1~9999 사이로 입력하세요.';return;}
-  const button=$('create-mission-confirm');button.disabled=true;
+  const scope=Object.keys(heroScopeNames).filter(k=>$('scope-'+k).checked);
+  const title=$('new-mission-title').value.trim(),parent=$('new-template-select').value;
+  const error=$('new-mission-error'),button=$('create-mission-confirm');
+  if(button.disabled)return;
+  if(!title){error.textContent='미션 제목을 입력하세요.';$('new-mission-title').focus();return;}
+  if(!parent){error.textContent='새 미션 앞에 놓을 선행 미션을 선택하세요.';$('new-template-select').focus();return;}
+  if(scope.length!==1||!['common',project.story_protagonist].includes(scope[0])){error.textContent='현재 주인공 또는 공통 미션을 선택하세요.';return;}
+  button.disabled=true;error.textContent='';
   try{
-    const spec=action?{after_mission:id,independent:{action,turn}}:{template_id:id,...creationCopyPoints.fields()};
-    if(action && $('creation-ominato').checked)spec.ominato_pair=true;
-    const result=await edit({kind:'create_mission',...spec,title:$('new-mission-title').value,category:$('new-mission-category').value,...newMissionPosition(coords,camera)});
-    if(result.ok)$('new-mission-dialog').close();else $('new-mission-error').textContent=result.error;
-  }finally{button.disabled=false;}
+    const result=await edit({kind:'create_mission',hero_scope:scope[0],predecessor_id:parent,title,category:$('new-mission-category').value,...newMissionPosition(coords,camera)});
+    if(result.ok)$('new-mission-dialog').close();
+    else error.textContent=/[가-힣]/.test(result.error)?result.error:'미션을 만들지 못했습니다. 선행 미션과 차트 상태를 확인하세요.';
+  }catch{error.textContent='생성 결과를 확인하지 못했습니다. 입력값은 유지됩니다. 차트를 확인하세요.';}
+  finally{button.disabled=false;}
 };
+
 $('remove-mission').onclick=()=>{if(confirm(`${label(selected)}를 캠페인에서 제거할까요?\n붙어 있는 선은 풀리고, 다음 연결은 직접 잇습니다. 실행 취소로 미션과 선을 함께 복원할 수 있습니다.`))edit({kind:'remove_mission',mission_id:selected})};
 $('removed-list').onclick=event=>{const button=event.target.closest('[data-restore-removed]');if(button)edit({kind:'restore_removed_mission',mission_id:button.dataset.restoreRemoved})};
 new ResizeObserver(()=>{const rect=$('canvas').getBoundingClientRect();if(rect.width<=0||rect.height<=0)return;if(cameraReady&&cameraViewportWidth>0&&Math.abs(rect.width-cameraViewportWidth)>1){camera=restoreCamera(cameraPreference(camera,cameraViewportWidth),rect.width,rect.height)??camera;cameraViewportWidth=rect.width;draw();return;}const height=camera.w*rect.height/rect.width;if(Math.abs(height-camera.h)<.1)return;camera={...camera,y:camera.y+(camera.h-height)/2,h:height};draw()}).observe($('canvas'));
