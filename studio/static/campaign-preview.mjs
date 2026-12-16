@@ -4,7 +4,7 @@ function chartImage(label, width, height, palette, path='') {
   const key=[label,width,height,palette,path].join('|');
   if(chartArt.has(key))return chartArt.get(key);
   const [top,base,rim,ink]=palette;
-  const size=height<26?14:height<36?14:15;
+  const size=height<36||(path&&width>=140)?14:15;
   const shape='M5 1H'+(width-5)+'L'+(width-1)+' 5V'+(height-5)+'L'+(width-5)+' '+(height-1)+'H5L1 '+(height-5)+'V5Z';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
     <linearGradient id="v" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${base}"/></linearGradient>
@@ -36,6 +36,24 @@ function chartButton(id,label,width,path='',height=40) {
   button.dataset.chartArt=label;
   button.replaceChildren(image);
 }
+function cardTitle(node,badge){
+  const title=String(node.title??'');
+  return badge==='수정' ? title.replace(/\s+·\s*수정본\s*$/u,'')||title : title;
+}
+function chartHeading(node,title){
+  const type=missionTypeCode(node.category);
+  const label=type==='key'?'KEY':type==='side'?'SIDE':missionTypeLabel(type);
+  const key=type==='key';
+  const width=key?76:Math.max(66,Array.from(label).length*14+20);
+  const icon=key?'M9 6a4 4 0 1 1-8 0a4 4 0 1 1 8 0M8 9l8 8m-4-4 2-2m1 5 2-2':'';
+  const palette=key?['#94601b','#432605','#ffd378','#fff5ca']:['#38587f','#152b4b','#98c8fa','#ffffff'];
+  const art=chartImage(label,width,22,palette,icon);
+  const lines=cardLines(title,10,2);
+  return `<image class="category-art" x="${-width/2}" y="-48" width="${width}" height="22" href="${art}" role="img" aria-label="${label}" pointer-events="none"/>`+
+    lines.map((s,i)=>`<text class="mission-title" text-anchor="middle" x="0" y="${lines.length===1?-4:-11+i*17}">${esc(s.trim())}</text>`).join('');
+}
+
+
 function mountChartArt(){
   for(const key of document.querySelectorAll('.origin-legend b')){
     const label=key.textContent;
@@ -48,7 +66,7 @@ function mountChartArt(){
   chartButton('toggle-settings','미션 설정',108,'M2 5H16M2 13H16M6 2V8M12 10V16');
   chartButton('reset','전체 차트 초기화',158,'M2 3V8H7M2 8A7 7 0 1 1 4 14');
   chartButton('chart-apply','차트 적용',108,'M2 9L7 14L16 4');
-  chartButton('refresh-check','원작미션 비교',122,'M2 4H16L13 1M16 13H2L5 16',40);
+  chartButton('refresh-check','원작미션 비교',144,'M2 4H16L13 1M16 13H2L5 16',40);
   chartButton('back-to-missions','미션 선택',106,'M16 9H2L8 3M2 9L8 15',32);
   chartButton('zoom-out','−',34,'',30);chartButton('zoom-in','＋',34,'',30);
   chartButton('fit','전체 보기',86,'',30);chartButton('show-chart-help','안내 보기',86,'',30);
@@ -59,14 +77,14 @@ function mountChartArt(){
 
 import {mountChartToolbar} from './campaign-chart-toolbar.mjs';
 import {startApplyProgress} from './apply-progress.mjs';
-import {missionTypeLabel,showMissionOptionLabels} from './mission-type-labels.mjs';
+import {missionTypeCode,missionTypeLabel,showMissionOptionLabels} from './mission-type-labels.mjs';
 import {readableCamera,restoreCamera,cameraPreference} from './campaign-camera.mjs';
 import {gameLaunchView,gameLaunchMessage,chartApplyMessage} from './campaign-game-launch.mjs';
 import {mountGameSavePicker,saveSessionMessage} from './campaign-game-saves.mjs';
 import {formatProgressionObservation} from './progression-observation-view.mjs';
 import {junctionLayouts,junctionMarkup} from './campaign-junctions.mjs';
 import {mountJunctionEditor} from './campaign-junction-editor.mjs';
-import {fixed,logicalMissionId,logicalOperation,logicalLayoutY,positions as makePositions,filterNodes,insertionAt,zoomCamera,fitCamera,installChartWheel,connectionOperation,newMissionPosition,timelineStages,timelinePendingStage,visibleCards,seriesLabel,missionHeading,workChips,cardHeight,pathForkLayout,pathForkMarkup,activeTimelineSections,missionLinkRoute,chartViewData,endingGateLayout,endingGateMarkup,timelineStageLabel} from './campaign-view.mjs';
+import {fixed,logicalMissionId,logicalOperation,logicalLayoutY,positions as makePositions,filterNodes,insertionAt,zoomCamera,fitCamera,installChartWheel,connectionOperation,newMissionPosition,timelineStages,timelinePendingStage,visibleCards,seriesLabel,cardLines,workChips,cardHeight,pathForkLayout,pathForkMarkup,activeTimelineSections,missionLinkRoute,chartViewData,endingGateLayout,endingGateMarkup,timelineStageLabel} from './campaign-view.mjs';
 import {mountMissionDialogs,withRosterEdit} from './campaign-workspace.mjs';
 import {mountMissionConditions} from './campaign-mission-conditions.mjs';
 import {preserveNativeConditions} from './campaign-lifecycle-edits.mjs';
@@ -462,7 +480,7 @@ function draw(){
   $('links').insertAdjacentHTML('beforeend',pathForkLayout(viewData(),coords,visible).map(pathForkMarkup).join(''));
   const endingGate=endingGateLayout(data,coords,visible);if(endingGate)$('links').insertAdjacentHTML('beforeend',endingGateMarkup(endingGate));
   drawStageGuides(stages,plotted);
-  $('cards').innerHTML=screen.map(n=>{const badge=missionBadge(project,n),pending=badge==='삭제대상',p=coords[n.id],kind=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':badge+' 미션'):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':n.group?'▣ 분할 묶음':'◇ 일반 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(n.title)} ${badge} 선택" transform="translate(${p.x} ${p.y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="-28">'+kind+'</tspan>':kind}</text>${missionHeading(n)}${workChips(n)}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(68 -64)')+'"><image x="'+(pending?-46:-27)+'" y="-12" width="'+(pending?92:54)+'" height="24" href="'+tagImage(badge)+'" role="img" aria-label="'+badge+'"/></g>':''}<text x="0" y="${cardHeight(n)-81}" text-anchor="middle" class="minor">${['',n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(n.title+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
+  $('cards').innerHTML=screen.map(n=>{const badge=missionBadge(project,n),displayTitle=cardTitle(n,badge),pending=badge==='삭제대상',p=coords[n.id],kind=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':badge+' 미션'):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':n.group?'▣ 분할 묶음':'◇ 일반 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(displayTitle)} ${badge} 선택" transform="translate(${p.x} ${p.y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="-30"'+(Array.from(kind).length>10?' textLength="122" lengthAdjust="spacingAndGlyphs"':'')+'>'+kind+'</tspan>':kind}</text>${chartHeading(n,displayTitle)}${workChips(n,{top:12})}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(66 -64)')+'"><image x="'+(pending?-46:-27)+'" y="-12" width="'+(pending?92:54)+'" height="24" href="'+tagImage(badge)+'" role="img" aria-label="'+badge+'"/></g>':''}<text x="0" y="${cardHeight(n)-81}" text-anchor="middle" class="minor">${['',n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(displayTitle+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
   $('chart-note').textContent='X: 진행 단계 · Y: 같은 단계의 선택지. 빈 공간을 끌어 차트를 이동할 수 있습니다.';
   $('scope-summary').textContent=`미션 ${data.coverage.logical_missions}개${data.nodes.length>data.coverage.logical_missions?' · 경로별 표시 '+data.nodes.length+'개':''} · 화면 ${screen.length}개`;$('unlinked-toggle').hidden=true;$('unlinked-list').hidden=true;
   $('coverage').textContent=`미션 ${boot.coverage.logical_missions}개`;

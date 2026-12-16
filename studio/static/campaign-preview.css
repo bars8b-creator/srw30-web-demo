@@ -147,7 +147,7 @@ button[data-chart-art]:disabled{filter:grayscale(1);opacity:.65}
 #chart-panel #chart-filterbar #mission-type-filters label{min-height:24px}
 #chart-panel #authoring-tools{gap:6px 10px;padding:6px 9px}
 #chart-panel #authoring-tools .authoring-group{gap:5px;flex:0 1 auto}
-@media(max-width:1100px){#authoring-tools button[data-chart-art] img{width:auto;height:34px}#chart-panel .origin-legend{font-size:11px}}
+@media(max-width:1100px){#authoring-tools button[data-chart-art] img{width:auto;height:33px}#chart-panel .origin-legend{font-size:11px}}
 @media(max-width:760px){#chart-panel #chart-filterbar{gap:6px;padding:5px}#chart-panel #authoring-tools .action-divider{display:none}#chart-panel #chart-filterbar #mission-type-filters{font-size:12px}#chart-panel .chart-view-controls{flex-wrap:wrap}}
 
 
