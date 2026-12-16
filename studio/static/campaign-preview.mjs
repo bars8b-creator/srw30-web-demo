@@ -84,7 +84,7 @@ import {mountGameSavePicker,saveSessionMessage} from './campaign-game-saves.mjs'
 import {formatProgressionObservation} from './progression-observation-view.mjs';
 import {junctionLayouts,junctionMarkup} from './campaign-junctions.mjs';
 import {mountJunctionEditor} from './campaign-junction-editor.mjs';
-import {fixed,logicalMissionId,logicalOperation,logicalLayoutY,positions as makePositions,filterNodes,insertionAt,zoomCamera,fitCamera,installChartWheel,connectionOperation,newMissionPosition,timelineStages,timelinePendingStage,visibleCards,seriesLabel,cardLines,workChips,cardHeight,pathForkLayout,pathForkMarkup,activeTimelineSections,missionLinkRoute,chartViewData,endingGateLayout,endingGateMarkup,timelineStageLabel} from './campaign-view.mjs';
+import {fixed,logicalMissionId,logicalOperation,logicalLayoutY,positions as basePositions,filterNodes,insertionAt,zoomCamera,fitCamera,installChartWheel,connectionOperation,newMissionPosition,timelineStages,timelinePendingStage,seriesLabel,cardLines,workChips,cardHeight,pathForkLayout,pathForkMarkup,activeTimelineSections,missionLinkRoute,chartViewData,endingGateLayout,endingGateMarkup,timelineStageLabel} from './campaign-view.mjs';
 import {mountMissionDialogs,withRosterEdit} from './campaign-workspace.mjs';
 import {mountMissionConditions} from './campaign-mission-conditions.mjs';
 import {preserveNativeConditions} from './campaign-lifecycle-edits.mjs';
@@ -100,6 +100,60 @@ let gameApplySupport=null,gameApplySupportRequest=0;
 let gameSavePicker=null;
 let boot=window.campaignBoot,project=boot.project,selected=null,busy=false,plan=null,criteriaGeneration=0;
 let seriesRequest=null,chartSeries=null;
+// Presentation only: never introduce extra graph nodes, edges or persisted layout values.
+let grouped=true,partSelection=null,groupedCamera=null;
+const splitOffsets=new Map();
+function partsOf(n){
+  const order=n.group?.context_order;
+  return Array.isArray(order)&&order.length>1?order:[];
+}
+function splitHeight(n){
+  return cardHeight(n)+(grouped?0:Math.max(0,partsOf(n).length-1)*(cardHeight(n)+14));
+}
+function makePositions(data){
+  const result=basePositions(data);
+  splitOffsets.clear();
+  if(grouped)return result;
+  const columns=new Map();
+  for(const n of data.nodes){
+    const x=result[n.id].x;
+    if(!columns.has(x))columns.set(x,[]);
+    columns.get(x).push(n);
+  }
+  for(const column of columns.values()){
+    let offset=0;
+    column.sort((a,b)=>result[a.id].y-result[b.id].y);
+    for(const n of column){
+      splitOffsets.set(n.id,offset);
+      result[n.id].y+=offset;
+      offset+=splitHeight(n)-cardHeight(n);
+    }
+  }
+  return result;
+}
+function visibleParts(list){
+  const frames=[];
+  for(const n of list){
+    const p=coords[n.id];
+    if(!p||p.x<=camera.x-140||p.x>=camera.x+camera.w+140)continue;
+    const count=grouped?1:partsOf(n).length||1;
+    for(let i=0;i<count;i++){
+      const y=p.y+i*(cardHeight(n)+14);
+      if(y+cardHeight(n)-78>camera.y-22&&y<camera.y+camera.h+100)frames.push({n,i,y,count});
+    }
+  }
+  return frames;
+}
+function currentPart(n){
+  const order=partsOf(n);
+  return !grouped&&partSelection?.id===n.id&&order.includes(partSelection.part)?partSelection.part:order[0]??n.contexts[0];
+}
+function selectFrame(el){
+  partSelection={id:el.dataset.id,part:el.dataset.part};
+  select(el.dataset.id);
+}
+
+
 let coords=makePositions(viewData()),camera=matchMedia('(max-width:950px)').matches?{x:0,y:0,w:500,h:300}:{x:0,y:0,w:800,h:460},drag=null,parents=new Set();
 let formOwner=null,formBase=null,pickerRevision=-1,pickerScroll=0,pickerSelected=selected;
 const missionDrafts=new Map();
@@ -119,7 +173,7 @@ function initializeCamera(){
   const restored=restoreCamera(saved,rect.width,rect.height),data=viewData();
   const first=data.nodes.find(n=>n.id===boot.anchors.start)||data.nodes.find(n=>n.role==='FIRST')||data.nodes[0];
   const anchor=coords[first?.id],near=anchor?data.nodes.filter(n=>coords[n.id]&&coords[n.id].x>=anchor.x&&coords[n.id].x<=anchor.x+360&&Math.abs(coords[n.id].y-anchor.y)<500).sort((a,b)=>Math.abs(coords[a.id].y-anchor.y)-Math.abs(coords[b.id].y-anchor.y)).slice(0,3):[];
-  const bounds=near.length?{top:Math.min(...near.map(n=>coords[n.id].y-78)),bottom:Math.max(...near.map(n=>coords[n.id].y+cardHeight(n)-78))}:null;
+  const bounds=near.length?{top:Math.min(...near.map(n=>coords[n.id].y-78)),bottom:Math.max(...near.map(n=>coords[n.id].y+splitHeight(n)-78))}:null;
   camera=restored??readableCamera(rect.width,rect.height,anchor,bounds);
   cameraReady=true;cameraViewportWidth=rect.width;initialFit=false;$('canvas').dataset.initialView=restored?'restored':'readable';draw();
 }
@@ -461,14 +515,14 @@ function select(id,focus=false,refresh=false){
     if(draft.rule){const preserved=new Set(rule?.mission_ids??[]);parents=new Set(draft.rule.ids.filter(mid=>boot.nodes.some(n=>n.id===mid)||preserved.has(mid)));$('rule-mode').value=draft.rule.mode;}$('parent-search').value=draft.search;}
   renderParents();if(focus)focusSelected();draw();
 }
-function focusSelected(){const p=coords[selected];if(!p)return;const rect=$('canvas').getBoundingClientRect(),w=Math.max(matchMedia('(max-width:950px)').matches?500:750,(cardHeight(node(selected))+60)*Math.max(1,rect.width)/Math.max(1,rect.height)),h=w*Math.max(1,rect.height)/Math.max(1,rect.width);camera={x:p.x-w/2,y:p.y+(cardHeight(node(selected))-156)/2-h/2,w,h};draw()}
+function focusSelected(){const p=coords[selected];if(!p)return;const rect=$('canvas').getBoundingClientRect(),w=Math.max(matchMedia('(max-width:950px)').matches?500:750,(splitHeight(node(selected))+60)*Math.max(1,rect.width)/Math.max(1,rect.height)),h=w*Math.max(1,rect.height)/Math.max(1,rect.width);camera={x:p.x-w/2,y:p.y+(splitHeight(node(selected))-156)/2-h/2,w,h};draw()}
 function draw(){
   const focusedPort=document.activeElement?.dataset?.portId,focusedKind=document.activeElement?.dataset?.portKind;
   const data=viewData(),readonly=readOnly(),list=shown(),stages=timelineStages(data),plotted=list,visible=new Set(plotted.map(n=>n.id));
   const listScroll=$('mission-list').scrollTop;
-  $('mission-list').innerHTML=list.map(n=>`<button class="mission-row ${n.id===selected?'active':''}" data-select="${esc(n.id)}">${esc(n.title)}<small>${missionTypeLabel(n.category)} · ${n.group?'▣ '+n.group.context_order.length+'파트':n.contexts.length?'◇ 일반':'문맥 확인 대기'}${n.locked?' · 잠금':''}${n.edited?' · 편집됨':''}${stages[n.id]===undefined?' · 조건부 미션':''}</small></button>`).join('');
+  $('mission-list').innerHTML=list.map(n=>`<button class="mission-row ${n.id===selected?'active':''}" data-select="${esc(n.id)}">${esc(n.title)}<small>${missionTypeLabel(n.category)} · ${n.group?'▣ 묶음 미션':n.contexts.length?'◇ 단일 미션':'문맥 확인 대기'}${n.locked?' · 잠금':''}${n.edited?' · 편집됨':''}${stages[n.id]===undefined?' · 조건부 미션':''}</small></button>`).join('');
   $('mission-list').scrollTop=listScroll;
-  const screen=visibleCards(plotted,coords,camera);
+  const screen=visibleParts(plotted);
   $('list-count').textContent=`목록 ${new Set(list.map(n=>n.logical_id??n.id)).size} / ${data.coverage.logical_missions}개 · 경로별 표시 ${list.length}개 · 화면 ${screen.length}개`;
   $('canvas').setAttribute('viewBox',`${camera.x} ${camera.y} ${camera.w} ${camera.h}`);const percent=$('canvas').clientWidth/camera.w*100;$('zoom').textContent=(percent<10?percent.toFixed(1):Math.round(percent))+'%';
   if(cameraReady){clearTimeout(cameraTimer);cameraTimer=setTimeout(saveCamera,120);}
@@ -480,7 +534,7 @@ function draw(){
   $('links').insertAdjacentHTML('beforeend',pathForkLayout(viewData(),coords,visible).map(pathForkMarkup).join(''));
   const endingGate=endingGateLayout(data,coords,visible);if(endingGate)$('links').insertAdjacentHTML('beforeend',endingGateMarkup(endingGate));
   drawStageGuides(stages,plotted);
-  $('cards').innerHTML=screen.map(n=>{const badge=missionBadge(project,n),displayTitle=cardTitle(n,badge),pending=badge==='삭제대상',p=coords[n.id],kind=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':badge+' 미션'):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':n.group?'▣ 분할 묶음':'◇ 일반 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(displayTitle)} ${badge} 선택" transform="translate(${p.x} ${p.y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="-30"'+(Array.from(kind).length>10?' textLength="122" lengthAdjust="spacingAndGlyphs"':'')+'>'+kind+'</tspan>':kind}</text>${chartHeading(n,displayTitle)}${workChips(n,{top:12})}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(66 -64)')+'"><image x="'+(pending?-46:-27)+'" y="-12" width="'+(pending?92:54)+'" height="24" href="'+tagImage(badge)+'" role="img" aria-label="'+badge+'"/></g>':''}<text x="0" y="${cardHeight(n)-81}" text-anchor="middle" class="minor">${['',n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(displayTitle+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
+  $('cards').innerHTML=screen.map(({n,i,y,count})=>{const badge=missionBadge(project,n),displayTitle=cardTitle(n,badge),pending=badge==='삭제대상',p=coords[n.id],detail=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':''):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':'';const kind=count>1?'분할 미션('+(i+1)+'/'+count+')':n.group?'▣ 묶음 미션':'◇ 단일 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected&&(count===1||currentPart(n)===partsOf(n)[i])?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" data-index="${i}" data-part="${esc(partsOf(n)[i]??n.contexts?.[0])}" role="button" tabindex="0" aria-label="${esc(displayTitle)} ${kind} ${badge} 선택" transform="translate(${p.x} ${y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="-30">'+kind+'</tspan>':kind}</text>${chartHeading(n,displayTitle)}${workChips(n,{top:12})}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(66 -64)')+'"><image x="'+(pending?-46:-27)+'" y="-12" width="'+(pending?92:54)+'" height="24" href="'+tagImage(badge)+'" role="img" aria-label="'+badge+'"/></g>':''}<text x="0" y="${cardHeight(n)-81}" text-anchor="middle" class="minor">${[detail,n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(displayTitle+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
   $('chart-note').textContent='X: 진행 단계 · Y: 같은 단계의 선택지. 빈 공간을 끌어 차트를 이동할 수 있습니다.';
   $('scope-summary').textContent=`미션 ${data.coverage.logical_missions}개${data.nodes.length>data.coverage.logical_missions?' · 경로별 표시 '+data.nodes.length+'개':''} · 화면 ${screen.length}개`;$('unlinked-toggle').hidden=true;$('unlinked-list').hidden=true;
   $('coverage').textContent=`미션 ${boot.coverage.logical_missions}개`;
@@ -495,7 +549,7 @@ function draw(){
   for(const id of ['edit-title','edit-category','rule-mode','parent-search'])$(id).disabled=readonly;
   $('empty-chart').hidden=!!list.length;$('empty-chart').textContent=$('search').value.trim()?'검색 결과가 없습니다.':'표시할 미션 유형을 선택하세요.';
   $('unlinked-toggle').textContent=`연결 미확인 문맥 ${boot.coverage.unlinked_contexts}개 보기`;
-  if(!readonly)for(const group of $('cards').children){const id=group.dataset.id,n=node(id);group.insertAdjacentHTML('beforeend',
+  if(!readonly)for(const group of $('cards').children){if(group.dataset.index!=='0')continue;const id=group.dataset.id,n=node(id);group.insertAdjacentHTML('beforeend',
     (logical(id)===boot.anchors.start?'':`<circle class="port input" cx="-100" cy="0" r="10" data-port-id="${esc(id)}" data-port-kind="in" role="button" tabindex="0" aria-label="${esc(n.title)}로 선 연결 (${esc(id)})"><title>연결 도착</title></circle>`)+
     (logical(id)===boot.anchors.terminal?'':`<circle class="port output" cx="100" cy="0" r="10" data-port-id="${esc(id)}" data-port-kind="out" role="button" tabindex="0" aria-label="${esc(n.title)}에서 선 연결 (${esc(id)})"><title>연결 출발</title></circle>`));}
   const visibleCoords=Object.fromEntries(Object.entries(coords).filter(([id])=>visible.has(id))),junctions=junctionView(data,visibleCoords);$('junctions').innerHTML=list.length?junctionMarkup(junctions.data,junctions.coords,selectedJunction,readonly):'';
@@ -536,7 +590,7 @@ function drawStageGuides(stages,plotted){
     ending.chain.forEach((id,i)=>{if(id!==boot.anchors.terminal)forkTitles.set(stages[id],`진엔딩 연속 ${i+1}/6`)});
     sectionStarts.set(stages[ending.chain[0]],{...ending,members:ending.chain,description:'원본 클리어 조건으로 이어지는 여섯 미션 · 두 번 눌러 확대'});
   }
-  const columns=new Set([...Object.values(stages),pending,...forkTitles.keys()]),bottom=Math.max(450,...plotted.map(n=>coords[n.id].y+cardHeight(n)-56));
+  const columns=new Set([...Object.values(stages),pending,...forkTitles.keys()]),bottom=Math.max(450,...plotted.map(n=>coords[n.id].y+splitHeight(n)-56));
   const guideScale=camera.w/Math.max(1,$('canvas').clientWidth),guideTitleY=camera.y+27*guideScale,guideLineY=camera.y+42*guideScale;
   $('stage-guides').innerHTML=[...columns].sort((a,b)=>a-b).map(stage=>{
     const x=stage===end&&coords[boot.anchors.terminal]?coords[boot.anchors.terminal].x:120+stage*320,title=stage===end?(endingUnverified()?'엔딩 연결 확인 중':'진엔딩 마지막화'):stage===pending?'조건부 미션':timelineStageLabel(viewData(),stages,stage,forkTitles.get(stage)??(stage===0?'1화':`${stage+1}단계 · 동시 선택`));
@@ -553,12 +607,12 @@ function junctionProperties(){
 }
 function properties(){$('toggle-settings').disabled=busy||!node(selected);workspaceDialogs?.renderTemplateEditor?.();if(!boot.chart_recovery&&typeof missionConditions!=='undefined')missionConditions?.sync();if(typeof selectedJunction!=='undefined'&&selectedJunction&&viewData().project.state.junctions?.[selectedJunction]){junctionProperties();return;}$('junction-settings').hidden=true;const n=node(selected);$('mission-settings').hidden=!n;$('selection-empty').hidden=!!n;$('selection-heading-label').textContent=n?'선택한 미션':'미션을 선택하세요';if(!n){$('properties').innerHTML='';return;}
   const rule=viewData().project.state.missions[logical(selected)]?.prerequisites;
-  $('properties').innerHTML=`<h3>${esc(n.title)}</h3><span class="pill">${missionTypeLabel(n.category)}</span>${n.category_detail?`<span class="pill">${esc(n.category_detail)}</span>`:''}<span class="pill">${n.group?n.group.context_order.length+'개 파트':'일반 미션'}</span>${n.locked?'<span class="pill">이동 잠금</span>':''}${n.role==='FIRST'?'<span class="pill">1화 고정</span>':n.role==='LAST'&&!endingUnverified()?'<span class="pill">진엔딩 마지막화 고정</span>':''}<p class="small">원본 공개 조건 ${n.condition_counts[0]}개 · 폐쇄 조건 ${n.condition_counts[1]}개</p><button id="open-mission">미션편집</button><button id="open-intermission">이 미션 인터미션</button>`;
+  $('properties').innerHTML=`<h3>${esc(n.title)}</h3><span class="pill">${missionTypeLabel(n.category)}</span>${n.category_detail?`<span class="pill">${esc(n.category_detail)}</span>`:''}<span class="pill">${n.group?'묶음 미션':'단일 미션'}</span>${n.locked?'<span class="pill">이동 잠금</span>':''}${n.role==='FIRST'?'<span class="pill">1화 고정</span>':n.role==='LAST'&&!endingUnverified()?'<span class="pill">진엔딩 마지막화 고정</span>':''}<p class="small">원본 공개 조건 ${n.condition_counts[0]}개 · 폐쇄 조건 ${n.condition_counts[1]}개</p><button id="open-mission">미션편집</button><button id="open-intermission">이 미션 인터미션</button>`;
   if(n.timing){const note=document.createElement('p');note.className='small';note.textContent=n.timing.initial_count===0?'원본 조건: 공개 즉시 긴급 선택 대상입니다.':`원본 조건: 공개 후 다른 대상 미션 ${n.timing.initial_count}회 완료 시 긴급 선택 대상으로 전환됩니다. 그 전에 먼저 선택할 수 있으며, 함내 미션 완료는 횟수에서 제외됩니다.`;$('properties').prepend(note);}
   const ending=viewData().timeline_ending;
   if(ending&&n.timeline_ending_role){const note=document.createElement('p');note.className='small';const index=ending.chain.indexOf(n.id);note.textContent=n.timeline_ending_role==='prelude'?'진엔딩 진입에 필요한 사전 완료 조건입니다. 이 카드의 발생 시기는 별도 원본 조건에 따릅니다.':index===0?'진입 조건: 본편 엔딩 중 하나와 열린 문을 모두 완료.':index>0?`${label(ending.chain[index-1])} 클리어 후 이어집니다.`:'선택한 칼레움 경로에 이어지는 본편 엔딩입니다.';$('properties').prepend(note);}
   const works=document.createElement('p');works.className='mission-series';works.textContent='참전작품: '+seriesLabel(n);$('properties').querySelector('h3').after(works);
-  $('open-mission').disabled=busy||chartPending()||!n.contexts.length||!window.campaignEmbedded;$('open-mission').onclick=()=>{if(!busy&&!chartPending()&&n.contexts.length)parent.postMessage({kind:n.created?'campaign-open-generated-story':'campaign-open-mission',project_id:project.project_id,mission_id:n.created?n.logical_id??n.id:n.group?.context_order?.[0]??n.contexts[0],logical_id:n.logical_id??n.id,edited:missionBadge(project,n)==='수정'},location.origin)};
+  $('open-mission').disabled=busy||chartPending()||!n.contexts.length||!window.campaignEmbedded;$('open-mission').onclick=()=>{if(!busy&&!chartPending()&&n.contexts.length)parent.postMessage({kind:n.created?'campaign-open-generated-story':'campaign-open-mission',project_id:project.project_id,mission_id:n.created?n.logical_id??n.id:currentPart(n),logical_id:n.logical_id??n.id,edited:missionBadge(project,n)==='수정'},location.origin)};
   $('open-intermission').disabled=readOnly();$('open-intermission').onclick=()=>{if(!readOnly())workspaceDialogs.openRoster()};$('mission-title').textContent=n.title;$('edit-title').value=n.title;
   $('edit-category').value=['key','side','ship','dlc'].includes(n.category)?n.category:'unknown';
   $('intermission-rule').textContent=progressionSummary(viewData(),logical(selected));
@@ -577,7 +631,7 @@ function renderPicker(){
   const route=$('picker-route').value;
   const rows=filterNodes(boot,{query:$('picker-search').value,category:$('picker-category').value,status:'all'}).filter(n=>!route||n.routes.includes(route));
   $('picker-count').textContent=`${rows.length} / ${boot.coverage.logical_missions}개 미션 · ${project.name}`;
-  $('picker-list').innerHTML=rows.length?rows.map(n=>`<button class="selection-row ${n.id===pickerSelected?'active':''}" data-picker-id="${esc(n.id)}"><span><strong>${esc(n.title)}</strong><small>${missionTypeLabel(n.category)} · ${n.group?'▣ 분할 묶음':n.contexts.length?'일반 미션':'문맥 연결 대기'}${n.routes.length?' · '+esc(n.routes.join(' / ')):''}</small><small>${esc(n.id)}</small></span><span class="selection-action">설정 열기 →</span></button>`).join(''):'<p class="selection-empty">검색 결과가 없습니다. 검색어나 분류·루트를 바꿔보세요.</p>';
+  $('picker-list').innerHTML=rows.length?rows.map(n=>`<button class="selection-row ${n.id===pickerSelected?'active':''}" data-picker-id="${esc(n.id)}"><span><strong>${esc(n.title)}</strong><small>${missionTypeLabel(n.category)} · ${n.group?'▣ 묶음 미션':n.contexts.length?'단일 미션':'문맥 연결 대기'}${n.routes.length?' · '+esc(n.routes.join(' / ')):''}</small><small>${esc(n.id)}</small></span><span class="selection-action">설정 열기 →</span></button>`).join(''):'<p class="selection-empty">검색 결과가 없습니다. 검색어나 분류·루트를 바꿔보세요.</p>';
   pickerRevision=project.revision;$('picker-list').scrollTop=pickerScroll;
 }
 function enterPicker(){
@@ -613,18 +667,18 @@ $('canvas').onpointerdown=event=>{if(busy)return;const target=event.target.close
   if(pendingLink){pendingLink=null;draw();return;}
   if(event.target.closest('[data-fork],[data-section],[data-ending-gate]')){drag=null;event.preventDefault();return;}
   if(edge){if(confirm(`편집한 선행 연결을 삭제할까요?\n${label(edge.dataset.edgeSource)} → ${label(edge.dataset.edgeTarget)}`))edit({kind:'disconnect',source:edge.dataset.edgeSource,target:edge.dataset.edgeTarget});return}
-  if(target){select(target.dataset.id);if(node(selected).locked||readOnly())return;drag={id:selected,start:point(event),old:{...coords[selected]},moved:false};}
+  if(target){selectFrame(target);if(node(selected).locked||readOnly())return;drag={id:selected,start:point(event),old:{...coords[selected]},moved:false};}
   else drag={pan:true,startX:event.clientX,startY:event.clientY,old:{...camera}};
   $('canvas').setPointerCapture(event.pointerId);
 };
 $('canvas').onpointermove=event=>{if(busy)return;if(pendingLink){const p=point(event),a=pendingLink.junction?junctionFor().find(g=>g.id===pendingLink.junction):coords[pendingLink.source];pendingLink.moved ||= Math.hypot(p.x-a.x-(pendingLink.junction?42:100),p.y-a.y)>6;pendingLink.point=p;draw();return;}if(!drag)return;if(drag.junction){const p=point(event),row=project.state.junctions[drag.junction],free=!row.inputs.length&&!row.paths.length;drag.moved=Math.hypot(free?p.x-drag.start.x:0,p.y-drag.start.y)>3;if(free)row.x=Math.round(Math.max(0,Math.min(1000000,drag.old.x+p.x-drag.start.x)));row.y=Math.round(Math.max(0,Math.min(1000000,drag.old.y+p.y-drag.start.y)));draw();return;}if(drag.pan){const rect=$('canvas').getBoundingClientRect();camera.x=drag.old.x-(event.clientX-drag.startX)*drag.old.w/rect.width;camera.y=drag.old.y-(event.clientY-drag.startY)*drag.old.h/rect.height;}else{const p=point(event);drag.moved=Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>3;coords[drag.id]={x:Math.round(Math.max(0,Math.min(1000000,drag.old.x+p.x-drag.start.x))),y:Math.round(Math.max(0,Math.min(1000000,drag.old.y+p.y-drag.start.y)))};}draw()};
-$('canvas').onpointerup=event=>{if(pendingLink){const hit=document.elementFromPoint(event.clientX,event.clientY),jp=hit?.closest('[data-junction-port-kind="in"]');if(jp&&pendingLink.source){const mid=pendingLink.source;pendingLink=null;edit({kind:'connect_junction',junction_id:jp.dataset.junctionPortId,mission_id:mid,direction:'in'});return;}const port=hit?.closest('[data-port-kind="in"]');if(port)finishLink(port.dataset.portId);else if(pendingLink.moved){pendingLink=null;draw();}return;}if(!drag)return;const d=drag;drag=null;if(d.junction){const {x,y}=project.state.junctions[d.junction];Object.assign(project.state.junctions[d.junction],d.old);if(d.moved)edit({kind:'move_junction',junction_id:d.junction,x,y});return;}if(d.pan)return;if(!d.moved)return;const p=coords[d.id],insert=insertionAt(viewData(),d.id,p,coords);if(insert)edit(insert);else if(p.y!==d.old.y)edit({kind:'move_node',mission_id:d.id,x:d.old.x,y:logicalLayoutY(viewData(),d.id,p.y)});else{coords=makePositions(viewData());draw();}};
+$('canvas').onpointerup=event=>{if(pendingLink){const hit=document.elementFromPoint(event.clientX,event.clientY),jp=hit?.closest('[data-junction-port-kind="in"]');if(jp&&pendingLink.source){const mid=pendingLink.source;pendingLink=null;edit({kind:'connect_junction',junction_id:jp.dataset.junctionPortId,mission_id:mid,direction:'in'});return;}const port=hit?.closest('[data-port-kind="in"]');if(port)finishLink(port.dataset.portId);else if(pendingLink.moved){pendingLink=null;draw();}return;}if(!drag)return;const d=drag;drag=null;if(d.junction){const {x,y}=project.state.junctions[d.junction];Object.assign(project.state.junctions[d.junction],d.old);if(d.moved)edit({kind:'move_junction',junction_id:d.junction,x,y});return;}if(d.pan)return;if(!d.moved)return;const p=coords[d.id],insert=insertionAt(viewData(),d.id,p,coords);if(insert)edit(insert);else if(p.y!==d.old.y)edit({kind:'move_node',mission_id:d.id,x:d.old.x,y:logicalLayoutY(viewData(),d.id,p.y-(splitOffsets.get(d.id)??0))});else{coords=makePositions(viewData());draw();}};
 $('canvas').onpointercancel=()=>{if(drag?.junction&&project.state.junctions?.[drag.junction])Object.assign(project.state.junctions[drag.junction],drag.old);pendingLink=null;drag=null;coords=makePositions(viewData());draw()};
 $('canvas').addEventListener('click',event=>{
   // Assistive invocation emits click without the pointer drag sequence.
   if(event.detail!==0||busy||event.target.closest('[data-port-id],[data-junction-port-id]'))return;
   const card=event.target.closest('[data-id]');
-  if(card){select(card.dataset.id);draw();}
+  if(card){selectFrame(card);draw();}
 });
 $('canvas').ondblclick=event=>{
   const j=event.target.closest('[data-junction-id]'),p=point(event),g=selectedJunction?junctionFor().find(g=>g.id===selectedJunction):null;const jid=j?.dataset.junctionId??(g&&document.querySelector(`[data-junction-id="${g.id}"]`)&&Math.abs(p.x-g.x)/42+Math.abs(p.y-g.y)/32<1.1?g.id:null);if(jid){pendingLink=null;if(!readOnly())junctionEditor.open(jid);return;}
@@ -641,7 +695,7 @@ $('canvas').ondblclick=event=>{
     bottom:Math.max(...members.map(id=>coords[id].y+cardHeight(node(id))-56))},rect.width,rect.height,24);
   draw();
 };
-$('canvas').onkeydown=event=>{if(busy)return;if(event.key==='Escape'){const linking=pendingLink||conditionLink;pendingLink=null;conditionLink=null;if(!linking){selectedJunction=null;select(null);}draw();return;}const junction=event.target.closest('[data-junction-id]');if(junction&&['Enter',' '].includes(event.key)){event.preventDefault();if(!readOnly())junctionEditor.open(junction.dataset.junctionId);return;}const port=event.target.closest('[data-port-id]');if(!port){const card=event.target.closest('[data-id]');if(card&&['Enter',' '].includes(event.key)){event.preventDefault();select(card.dataset.id);draw()}return;}if(!['Enter',' '].includes(event.key))return;event.preventDefault();if(port.dataset.portKind==='out')armLink(port.dataset.portId);else finishLink(port.dataset.portId)};
+$('canvas').onkeydown=event=>{if(busy)return;if(event.key==='Escape'){const linking=pendingLink||conditionLink;pendingLink=null;conditionLink=null;if(!linking){selectedJunction=null;select(null);}draw();return;}const junction=event.target.closest('[data-junction-id]');if(junction&&['Enter',' '].includes(event.key)){event.preventDefault();if(!readOnly())junctionEditor.open(junction.dataset.junctionId);return;}const port=event.target.closest('[data-port-id]');if(!port){const card=event.target.closest('[data-id]');if(card&&['Enter',' '].includes(event.key)){event.preventDefault();selectFrame(card);draw()}return;}if(!['Enter',' '].includes(event.key))return;event.preventDefault();if(port.dataset.portKind==='out')armLink(port.dataset.portId);else finishLink(port.dataset.portId)};
 function zoom(factor,anchor=null){camera=zoomCamera(camera,factor,anchor??undefined);draw()}
 installChartWheel($('canvas'),(factor,event)=>zoom(factor,point(event)),event=>{camera.y+=event.deltaY*camera.h/Math.max(1,$('canvas').clientHeight);camera.x+=event.deltaX*camera.w/Math.max(1,$('canvas').clientWidth);draw()});
 $('mission-list').onclick=e=>{if(busy)return;const target=e.target.closest('[data-select]');if(target){select(target.dataset.select,true);if(matchMedia('(max-width:950px)').matches){document.querySelector('main').classList.remove('show-list');$('toggle-list').setAttribute('aria-expanded','false');}}};
@@ -660,8 +714,22 @@ $('undo').onclick=()=>edit({kind:'undo'});$('redo').onclick=()=>edit({kind:'redo
 $('reset').onclick=()=>{if(confirm('전체 차트를 초기화할까요?\n이 차트의 신규·복제 미션과 편집한 설정, 분기, 연결, 배치를 원작 기준으로 되돌립니다. 별도 미션 작업본과 게임·세이브는 유지합니다.\n차트 적용 전에는 미적용 수정 버리기로 취소할 수 있습니다.'))edit({kind:'restore_original'})};
 $('close-update').onclick=()=>show('chart');$('intermission-tab').onclick=$('open-roster-editor').onclick=()=>{if(selected&&!readOnly())workspaceDialogs.openRoster()};
 $('focus').onclick=focusSelected;$('zoom-in').onclick=()=>zoom(.8);$('zoom-out').onclick=()=>zoom(1.25);
-function fitAll(){initialFit=false;const list=shown();if(!list.length)return;const gates=search.value.trim()?[]:junctionFor(),xs=[...list.map(n=>coords[n.id].x),...gates.map(g=>g.x)],ys=[...list.map(n=>coords[n.id].y),...gates.map(g=>g.y)],rect=$('canvas').getBoundingClientRect();camera=fitCamera({left:Math.min(...xs)-100,top:Math.min(...ys)-78,right:Math.max(...xs)+100,bottom:Math.max(...list.map(n=>coords[n.id].y+cardHeight(n)-78),...gates.map(g=>g.y+100))},rect.width,rect.height);draw()}
+function fitAll(){initialFit=false;const list=shown();if(!list.length)return;const gates=search.value.trim()?[]:junctionFor(),xs=[...list.map(n=>coords[n.id].x),...gates.map(g=>g.x)],ys=[...list.map(n=>coords[n.id].y),...gates.map(g=>g.y)],rect=$('canvas').getBoundingClientRect();camera=fitCamera({left:Math.min(...xs)-100,top:Math.min(...ys)-78,right:Math.max(...xs)+100,bottom:Math.max(...list.map(n=>coords[n.id].y+splitHeight(n)-78),...gates.map(g=>g.y+100))},rect.width,rect.height);draw()}
 $('fit').onclick=fitAll;
+$('group-missions').onchange=event=>{
+  if(drag||pendingLink){event.target.checked=grouped;return;}
+  const anchor=shown().find(n=>partsOf(n).length&&Math.abs(coords[n.id].x-camera.x-camera.w/2)<camera.w/2);
+  if(grouped)groupedCamera={...camera};
+  grouped=event.target.checked;
+  coords=makePositions(viewData());
+  if(grouped&&groupedCamera){camera=groupedCamera;groupedCamera=null;}
+  else if(anchor){
+    const rect=$('canvas').getBoundingClientRect(),height=splitHeight(anchor)+106;
+    if(height>camera.h){camera.h=height;camera.w=height*rect.width/Math.max(1,rect.height);}
+    camera.y=coords[anchor.id].y-78+(splitHeight(anchor)-camera.h)/2-22;
+  }
+  draw();
+};
 for(const kind of ['chart','release']){
   const help=$(`${kind}-help`),close=$(`close-${kind}-help`),open=$(`show-${kind}-help`);
   close.onclick=()=>{help.hidden=true;open.hidden=false;open.focus()};
