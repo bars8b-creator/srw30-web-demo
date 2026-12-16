@@ -1,3 +1,62 @@
+// Fixed chart labels only. Both the diagram and its key reuse the same SVG image.
+const chartArt = new Map();
+function chartImage(label, width, height, palette, path='') {
+  const key=[label,width,height,palette,path].join('|');
+  if(chartArt.has(key))return chartArt.get(key);
+  const [top,base,rim,ink]=palette;
+  const size=height<26?14:height<36?14:15;
+  const shape='M5 1H'+(width-5)+'L'+(width-1)+' 5V'+(height-5)+'L'+(width-5)+' '+(height-1)+'H5L1 '+(height-5)+'V5Z';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+    <linearGradient id="v" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${base}"/></linearGradient>
+    <path d="${shape}" fill="url(#v)" stroke="${rim}" stroke-width="1.6"/>
+    <path d="M6 4H${width-6}" stroke="white" opacity=".35"/>
+    ${path?'<path transform="translate(9 '+(height/2-9)+')" d="'+path+'" fill="none" stroke="'+rim+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>':''}
+    <text text-anchor="middle" x="${width/2+(path?11:0)}" y="${height/2+size*.34}" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif" font-weight="bold" font-size="${size}" fill="${ink}" stroke="#090f22" stroke-width="1.6" paint-order="stroke">${label}</text></svg>`;
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  chartArt.set(key,url);
+  return url;
+}
+const tagColors={
+  '신규':['#10776a','#03352e','#83ffcf','#effff7'],
+  '복제':['#7946a7','#372253','#edbfff','#fff6ff'],
+  '수정':['#a8540e','#532405','#ffd270','#fff5df'],
+  '삭제대상':['#510e1b','#23030a','#ff4859','#ff7077']
+};
+function tagImage(label){
+  return chartImage(label,label==='삭제대상'?92:54,24,tagColors[label]);
+}
+function chartButton(id,label,width,path='',height=40) {
+  const button=$(id);
+  if(button.dataset.chartArt===label)return;
+  const colors=id==='create-mission'||id==='reset'?['#a93855','#4a1028','#ffce95','#fff8e1']:['#384e84','#121d40','#ded4a4','#fffdf3'];
+  const image=document.createElement('img');
+  image.alt='';image.draggable=false;image.width=width;image.height=height;
+  image.src=chartImage(label,width,height,colors,path);
+  button.setAttribute('aria-label',label==='＋'?'확대':label==='−'?'축소':label);
+  button.dataset.chartArt=label;
+  button.replaceChildren(image);
+}
+function mountChartArt(){
+  for(const key of document.querySelectorAll('.origin-legend b')){
+    const label=key.textContent;
+    const img=document.createElement('img');img.alt=label;img.src=tagImage(label);img.draggable=false;
+    key.replaceWith(img);
+  }
+  chartButton('create-mission','미션 생성',108,'M9 2V16M2 9H16');
+  chartButton('create-junction','분기점 추가',124,'M2 9H7L12 4H16M7 9L12 14H16M14 2L16 4L14 6M14 12L16 14L14 16');
+  chartButton('remove-mission','선택 미션 제거',142,'M2 2H16V16H2ZM6 6L12 12M6 12L12 6');
+  chartButton('toggle-settings','미션 설정',108,'M2 5H16M2 13H16M6 2V8M12 10V16');
+  chartButton('reset','전체 차트 초기화',158,'M2 3V8H7M2 8A7 7 0 1 1 4 14');
+  chartButton('chart-apply','차트 적용',108,'M2 9L7 14L16 4');
+  chartButton('refresh-check','원작미션 비교',122,'M2 4H16L13 1M16 13H2L5 16',40);
+  chartButton('back-to-missions','미션 선택',106,'M16 9H2L8 3M2 9L8 15',32);
+  chartButton('zoom-out','−',34,'',30);chartButton('zoom-in','＋',34,'',30);
+  chartButton('fit','전체 보기',86,'',30);chartButton('show-chart-help','안내 보기',86,'',30);
+  chartButton('undo','실행 취소',86,'',30);chartButton('redo','다시 실행',86,'',30);
+  chartButton('restore-mission','해당 미션 초기화',142,'',34);
+}
+
+
 import {mountChartToolbar} from './campaign-chart-toolbar.mjs';
 import {startApplyProgress} from './apply-progress.mjs';
 import {missionTypeLabel,showMissionOptionLabels} from './mission-type-labels.mjs';
@@ -403,14 +462,14 @@ function draw(){
   $('links').insertAdjacentHTML('beforeend',pathForkLayout(viewData(),coords,visible).map(pathForkMarkup).join(''));
   const endingGate=endingGateLayout(data,coords,visible);if(endingGate)$('links').insertAdjacentHTML('beforeend',endingGateMarkup(endingGate));
   drawStageGuides(stages,plotted);
-  $('cards').innerHTML=screen.map(n=>{const badge=missionBadge(project,n),pending=badge==='삭제대상',p=coords[n.id],kind=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':badge+' 미션'):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':n.group?'▣ 분할 묶음':'◇ 일반 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(n.title)} ${badge} 선택" transform="translate(${p.x} ${p.y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="-28">'+kind+'</tspan>':kind}</text>${missionHeading(n)}${workChips(n)}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(68 -64)')+'"><rect x="'+(pending?-49:-29)+'" y="-11" width="'+(pending?98:58)+'" height="22" rx="3"/><text text-anchor="middle" y="5">'+(pending?badge:'('+badge+')')+'</text></g>':''}<text x="0" y="${cardHeight(n)-81}" text-anchor="middle" class="minor">${['',n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(n.title+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
+  $('cards').innerHTML=screen.map(n=>{const badge=missionBadge(project,n),pending=badge==='삭제대상',p=coords[n.id],kind=stages[n.id]===undefined?'조건부 미션':n.created?(pending?'빈 미션':badge+' 미션'):n.timeline_route&&stages[n.id]===0?`1화 · ${esc(n.timeline_route)}`:n.role==='FIRST'?'1화 · 고정':n.role==='LAST'?(endingUnverified()?'기준 끝점 · 엔딩 확인 중':'진엔딩 마지막화 · 고정'):n.timeline_ending_role==='prelude'?'추가 선행 참조 · 시기 별도':n.timeline_ending_role==='base'?'본편 엔딩 · 경로별':n.timeline_ending_role==='chapter'?'진엔딩 연속 미션':n.timeline_occurrence_label?esc(n.timeline_occurrence_label):n.timeline_timing_pending?'조건부 미션':n.timeline_requirement_label?esc(n.timeline_requirement_label):n.timeline_choice_group?'조건부 동시 선택':n.group?'▣ 분할 묶음':'◇ 일반 미션';return `<g class="node ${pending?'empty-mission':''} ${n.id===selected?'selected':''} ${n.locked?'locked':''}" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(n.title)} ${badge} 선택" transform="translate(${p.x} ${p.y})"><rect x="-100" y="-78" width="200" height="${cardHeight(n)}" rx="2"/><rect class="ribbon" x="-98" y="-76" width="196" height="25"/><text x="0" y="-59" text-anchor="middle" class="kind">${badge&&!pending?'<tspan x="-28">'+kind+'</tspan>':kind}</text>${missionHeading(n)}${workChips(n)}${badge?'<g class="origin-tag '+(pending?'pending':badge==='복제'?'copy':badge==='수정'?'changed':'new')+'" transform="'+(pending?'translate(0 16) rotate(-11)':'translate(68 -64)')+'"><image x="'+(pending?-46:-27)+'" y="-12" width="'+(pending?92:54)+'" height="24" href="'+tagImage(badge)+'" role="img" aria-label="'+badge+'"/></g>':''}<text x="0" y="${cardHeight(n)-81}" text-anchor="middle" class="minor">${['',n.locked?'잠금':'',n.timing?(n.timing.initial_count===0?'긴급 전환: 즉시':`긴급 전환: ${n.timing.initial_count}회`):''].filter(Boolean).join(' · ')}</text><title>${esc(n.title+'\n참전작품: '+seriesLabel(n))}</title></g>`}).join('');
   $('chart-note').textContent='X: 진행 단계 · Y: 같은 단계의 선택지. 빈 공간을 끌어 차트를 이동할 수 있습니다.';
   $('scope-summary').textContent=`미션 ${data.coverage.logical_missions}개${data.nodes.length>data.coverage.logical_missions?' · 경로별 표시 '+data.nodes.length+'개':''} · 화면 ${screen.length}개`;$('unlinked-toggle').hidden=true;$('unlinked-list').hidden=true;
   $('coverage').textContent=`미션 ${boot.coverage.logical_missions}개`;
   $('hero').textContent=project.story_protagonist==='male'?'엣지 · 현재 프로젝트':'아즈 · 현재 프로젝트';
   $('save-state').textContent=(boot.chart_recovery?'초안 폐기 완료 · 정식 차트 재조회 필요':busy?'차트 처리 중':chartPending()?'차트 적용 대기':'차트 적용됨')+` · 개정 ${project.revision} · 실행 취소 ${project.undo.length} / 다시 실행 ${project.redo.length}`;
 
-  $('chart-apply').disabled=busy||readonly||!chartPending();$('chart-discard').disabled=busy||!boot.chart_draft&&!boot.chart_recovery;$('chart-discard').innerHTML=boot.chart_recovery?'정식 차트 다시 불러오기':'<span class="tool-icon" aria-hidden="true">×</span>미적용 수정 버리기';$('reset').disabled=busy||readonly;$('refresh-check').disabled=busy||readonly||chartPending();
+  $('chart-apply').disabled=busy||readonly||!chartPending();$('chart-discard').disabled=busy||!boot.chart_draft&&!boot.chart_recovery;chartButton('chart-discard',boot.chart_recovery?'정식 차트 다시 불러오기':'미적용 수정 버리기',boot.chart_recovery?203:174,'M3 3L15 15M3 15L15 3');$('reset').disabled=busy||readonly;$('refresh-check').disabled=busy||readonly||chartPending();
   $('undo').disabled=busy||readonly||!project.undo.length;$('redo').disabled=busy||readonly||!project.redo.length;
 
   $('save-rule').disabled=busy||!selected||logical(selected)===boot.anchors.start||readonly;
@@ -494,8 +553,8 @@ function renderParents(){
 }
 function show(part){
   $('chart-toolbar-toggle').hidden=part!=='chart'&&part!=='release';const reviewing=part==='release';$('release-panel').hidden=!reviewing;$('release-detail').hidden=!reviewing;$('release-edit-return').hidden=!reviewing;$('release-open').hidden=true;$('properties').hidden=reviewing;document.body.classList.toggle('release-mode',reviewing);releaseView?.setVisible(reviewing);
-$('chart-panel').hidden=part!=='chart';$('intermission-panel').hidden=part!=='intermission';$('update-panel').hidden=part!=='update';$('panel-title').textContent=part==='chart'?'◇ 시나리오 차트':part==='intermission'?'◇ 인터미션':part==='release'?'◇ 원본 분기 조건 검토':'◇ 새 근거 연결';$('chart-tab').classList.toggle('active',part==='chart');$('intermission-tab').classList.toggle('active',part==='intermission')}
-const workspaceControls=['chart-tab','intermission-tab','refresh-check','reset'];
+$('chart-panel').hidden=part!=='chart';$('intermission-panel').hidden=part!=='intermission';$('update-panel').hidden=part!=='update';$('panel-title').textContent=part==='chart'?'◇ 시나리오 차트':part==='intermission'?'◇ 인터미션':part==='release'?'◇ 원본 분기 조건 검토':'◇ 새 근거 연결';$('intermission-tab').classList.toggle('active',part==='intermission')}
+const workspaceControls=['intermission-tab','refresh-check','reset'];
 function renderPicker(){
   const route=$('picker-route').value;
   const rows=filterNodes(boot,{query:$('picker-search').value,category:$('picker-category').value,status:'all'}).filter(n=>!route||n.routes.includes(route));
@@ -581,7 +640,7 @@ $('restore-mission').onclick=async()=>{
 $('chart-apply').onclick=applyChart;$('chart-discard').onclick=discardChart;
 $('undo').onclick=()=>edit({kind:'undo'});$('redo').onclick=()=>edit({kind:'redo'});
 $('reset').onclick=()=>{if(confirm('전체 차트를 초기화할까요?\n이 차트의 신규·복제 미션과 편집한 설정, 분기, 연결, 배치를 원작 기준으로 되돌립니다. 별도 미션 작업본과 게임·세이브는 유지합니다.\n차트 적용 전에는 미적용 수정 버리기로 취소할 수 있습니다.'))edit({kind:'restore_original'})};
-$('chart-tab').onclick=$('close-update').onclick=()=>show('chart');$('intermission-tab').onclick=$('open-roster-editor').onclick=()=>{if(selected&&!readOnly())workspaceDialogs.openRoster()};
+$('close-update').onclick=()=>show('chart');$('intermission-tab').onclick=$('open-roster-editor').onclick=()=>{if(selected&&!readOnly())workspaceDialogs.openRoster()};
 $('focus').onclick=focusSelected;$('zoom-in').onclick=()=>zoom(.8);$('zoom-out').onclick=()=>zoom(1.25);
 function fitAll(){initialFit=false;const list=shown();if(!list.length)return;const gates=search.value.trim()?[]:junctionFor(),xs=[...list.map(n=>coords[n.id].x),...gates.map(g=>g.x)],ys=[...list.map(n=>coords[n.id].y),...gates.map(g=>g.y)],rect=$('canvas').getBoundingClientRect();camera=fitCamera({left:Math.min(...xs)-100,top:Math.min(...ys)-78,right:Math.max(...xs)+100,bottom:Math.max(...list.map(n=>coords[n.id].y+cardHeight(n)-78),...gates.map(g=>g.y+100))},rect.width,rect.height);draw()}
 $('fit').onclick=fitAll;
@@ -601,8 +660,14 @@ for(const [id,kind,other] of [['toggle-list','show-list','show-settings'],['togg
 for(const [id,kind,toggle] of [['close-list','show-list','toggle-list'],['close-settings','show-settings','toggle-settings']])$(id).onclick=()=>{document.querySelector('main').classList.remove(kind);$(toggle).setAttribute('aria-expanded','false');$(toggle).focus()};
 const panels={resize(){}};select(selected);draw();
 const filterBar=document.createElement('div');filterBar.id='chart-filterbar';
-filterBar.append($('mission-type-filters'),$('chart-toolbar-content').querySelector('.tools'));
-$('chart-toolbar-content').prepend($('authoring-tools'),filterBar);mountChartToolbar($('chart-toolbar-toggle'),['chart-toolbar-actions','chart-toolbar-content','release-toolbar-content','release-search-container'].map(id=>$(id)),document);$('chart-panel').append($('scope-summary'));document.querySelector('main aside').append($('removed-tray'));
+filterBar.append($('chart-toolbar-content').querySelector('.tools'),$('mission-type-filters'));
+$('chart-toolbar-content').prepend($('authoring-tools'),filterBar);
+const viewControls=document.createElement('div');
+viewControls.className='chart-view-controls';
+viewControls.append(...['zoom-out','zoom','zoom-in','focus','fit','show-chart-help'].map(id=>$(id)));
+document.querySelector('#chart-panel .origin-legend').append(viewControls);
+mountChartArt();
+mountChartToolbar($('chart-toolbar-toggle'),['chart-toolbar-actions','chart-toolbar-content','release-toolbar-content','release-search-container'].map(id=>$(id)),document);$('chart-panel').append($('scope-summary'));document.querySelector('main aside').append($('removed-tray'));
 $('toggle-settings').onclick=openMissionSettings;$('authoring-tools').querySelector('.authoring-group').append($('toggle-settings'));
 $('close-settings').onclick=()=>$('mission-settings-dialog').close();
 const creationCopyPoints=mountCopyPoints({region:$('creation-copy-region'),point:$('creation-copy-point'),
@@ -672,7 +737,7 @@ for(const el of typeChecks){
   el.onchange=updateTypeFilters;
   if(el.nextSibling?.nodeType===3)el.nextSibling.textContent=missionTypeLabel(el.dataset.chartType);
 }
-if(window.campaignEmbedded){$('undo').hidden=true;$('redo').hidden=true;for(const id of workspaceControls.filter(id=>id!=='reset'))$('embedded-tools').append($(id));show('chart');requestAnimationFrame(initializeCamera);}else enterPicker();
+if(window.campaignEmbedded){$('undo').hidden=true;$('redo').hidden=true;$('authoring-tools').append($('refresh-check'));show('chart');requestAnimationFrame(initializeCamera);}else enterPicker();
 
 addEventListener('beforeunload',event=>{saveCamera();if(chartPending()){event.preventDefault();event.returnValue='';}});
 recoverChartDraft().finally(()=>{draftLoading=false;draw();queueChartSeries();}).then(()=>Promise.all([refreshGameStatus(),refreshGameApplySupport()]));
